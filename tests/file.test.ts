@@ -37,10 +37,7 @@ describe('getFileMimeType', () => {
             input: new File([jpeg], 'wrong-extension.png', { type: 'image/png' }),
             name: 'File with misleading metadata',
         },
-    ])(
-        'should detect JPEG content from $name',
-        async ({ input }, { expect }) => await expect(getFileMimeType(input)).resolves.toBe('image/jpeg'),
-    );
+    ])('should detect JPEG content from $name', async ({ input }, { expect }) => await expect(getFileMimeType(input)).resolves.toBe('image/jpeg'));
 
     it('should return undefined for unknown content', async ({ expect }) => {
         await expect(getFileMimeType(Buffer.from('plain text'))).resolves.toBeUndefined();

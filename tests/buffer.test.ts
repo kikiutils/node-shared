@@ -80,15 +80,12 @@ describe('toBuffer', () => {
             input: new Uint8Array(0),
             name: 'empty Uint8Array',
         },
-    ])(
-        'should read the complete contents of $name',
-        async ({ expected, input }, { expect }) => {
-            const result = await toBuffer(input);
+    ])('should read the complete contents of $name', async ({ expected, input }, { expect }) => {
+        const result = await toBuffer(input);
 
-            expect(Buffer.isBuffer(result)).toBe(true);
-            expect(result).toEqual(expected);
-        },
-    );
+        expect(Buffer.isBuffer(result)).toBe(true);
+        expect(result).toEqual(expected);
+    });
 
     it('should reject unsupported input', async ({ expect }) => {
         // @ts-expect-error Runtime validation must also reject inputs outside BinaryInput.

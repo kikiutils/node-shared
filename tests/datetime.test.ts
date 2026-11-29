@@ -1,5 +1,3 @@
-/* eslint-disable kikiutils/prefer-enhanced-date -- Native dates serve as independent test inputs and expectations. */
-
 import { fr } from 'date-fns/locale';
 import {
     afterEach,

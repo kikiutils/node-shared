@@ -24,7 +24,7 @@ function createClient(overrides: Partial<BunRedisLikeClient> = {}) {
 
 describe('createBunRedisAdapter', () => {
     it('should decode the hex GETDEL script result into the original bytes', async ({ expect }) => {
-        const client = createClient({ send: vi.fn().mockResolvedValueOnce('00ffd8').mockResolvedValueOnce(null) });
+        const client = createClient({ send: vi.fn<BunRedisLikeClient['send']>().mockResolvedValueOnce('00ffd8').mockResolvedValueOnce(null) });
         const adapter = createBunRedisAdapter(client);
 
         await expect(adapter.getBufferAndDelete('key')).resolves.toEqual(Buffer.from([
@@ -45,7 +45,7 @@ describe('createBunRedisAdapter', () => {
     });
 
     it('should write with EX and NX and map a rejected NX write to null', async ({ expect }) => {
-        const client = createClient({ set: vi.fn().mockResolvedValueOnce('OK').mockResolvedValueOnce(null) });
+        const client = createClient({ set: vi.fn<BunRedisLikeClient['set']>().mockResolvedValueOnce('OK').mockResolvedValueOnce(null) });
         const adapter = createBunRedisAdapter(client);
         const value = Uint8Array.of(1);
 
@@ -55,7 +55,7 @@ describe('createBunRedisAdapter', () => {
     });
 
     it('should map plain and TTL writes to the matching client commands', async ({ expect }) => {
-        const client = createClient({ set: vi.fn().mockResolvedValueOnce('OK').mockResolvedValueOnce(null) });
+        const client = createClient({ set: vi.fn<BunRedisLikeClient['set']>().mockResolvedValueOnce('OK').mockResolvedValueOnce(null) });
         const adapter = createBunRedisAdapter(client);
         const value = Uint8Array.of(1);
 

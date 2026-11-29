@@ -71,13 +71,13 @@ describe('copyBlobToClipboard', () => {
 
         await expect(copyBlobToClipboard(blob)).resolves.toBe(false);
 
-        setClipboard({ write: vi.fn().mockRejectedValue(new Error('denied')) });
+        setClipboard({ write: vi.fn<Clipboard['write']>().mockRejectedValue(new Error('denied')) });
 
         await expect(copyBlobToClipboard(blob)).resolves.toBe(false);
     });
 
     it('should resolve to false without writing when ClipboardItem construction fails', async ({ expect }) => {
-        const write = vi.fn();
+        const write = vi.fn<Clipboard['write']>();
         setClipboard({ write });
         vi.stubGlobal(
             'ClipboardItem',
@@ -104,13 +104,10 @@ describe('copyTextToClipboard', () => {
 
     it.for([
         undefined,
-        { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
-    ])(
-        'should resolve to false when the clipboard API is unavailable or fails: %j',
-        async (clipboard, { expect }) => {
-            setClipboard(clipboard);
+        { writeText: vi.fn<Clipboard['writeText']>().mockRejectedValue(new Error('denied')) },
+    ])('should resolve to false when the clipboard API is unavailable or fails: %j', async (clipboard, { expect }) => {
+        setClipboard(clipboard);
 
-            await expect(copyTextToClipboard('hello')).resolves.toBe(false);
-        },
-    );
+        await expect(copyTextToClipboard('hello')).resolves.toBe(false);
+    });
 });

@@ -6,8 +6,8 @@ import type { LRUCache } from 'lru-cache';
  * than its `maxEntrySize`, removing any previous value under the key, and writing `undefined` deletes the key. A
  * `ttlMilliseconds` of `0` disables expiry.
  */
-export function createLruKeyedStore<D = unknown>(lruInstance: LRUCache<any, any, any>) {
-    return <P extends any[]>(keyFn: (...args: P) => string) => Object.freeze({
+export function createLruKeyedStore<D = unknown>(lruInstance: LRUCache<string, NonNullable<D>>) {
+    return <P extends unknown[]>(keyFn: (...args: P) => string) => Object.freeze({
         getItem: (...args: P) => lruInstance.get(keyFn(...args)) as D | undefined ?? null,
         getItemTtlMilliseconds: (...args: P) => lruInstance.getRemainingTTL(keyFn(...args)),
         hasItem: (...args: P) => lruInstance.has(keyFn(...args)),
@@ -23,11 +23,11 @@ export function createLruKeyedStore<D = unknown>(lruInstance: LRUCache<any, any,
     });
 }
 
-function setLruItem(cache: LRUCache<any, any, any>, key: string, value: unknown, ttl?: number) {
-    const status: LRUCache.Status<any, any> = {};
+function setLruItem<V extends NonNullable<unknown>>(cache: LRUCache<string, V>, key: string, value: unknown, ttl?: number) {
+    const status: LRUCache.Status<string, V> = {};
     cache.set(
         key,
-        value,
+        value as undefined | V,
         {
             status,
             ttl,

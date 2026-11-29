@@ -46,27 +46,21 @@ describe('extractFirstValue', () => {
             input: [undefined],
             name: 'an undefined first element',
         },
-    ])(
-        'should use the fallback for $name',
-        ({ input }, { expect }) => {
-            const fallback = { id: 1 };
+    ])('should use the fallback for $name', ({ input }, { expect }) => {
+        const fallback = { id: 1 };
 
-            expect(extractFirstValue(input)).toBeUndefined();
-            expect(extractFirstValue(input, fallback)).toBe(fallback);
-        },
-    );
+        expect(extractFirstValue(input)).toBeUndefined();
+        expect(extractFirstValue(input, fallback)).toBe(fallback);
+    });
 
     it.for([
         0,
         false,
         '',
-    ])(
-        'should preserve the non-nullish value %j',
-        (value, { expect }) => {
-            expect(extractFirstValue(value, 'fallback')).toBe(value);
-            expect(extractFirstValue([value], 'fallback')).toBe(value);
-        },
-    );
+    ])('should preserve the non-nullish value %j', (value, { expect }) => {
+        expect(extractFirstValue(value, 'fallback')).toBe(value);
+        expect(extractFirstValue([value], 'fallback')).toBe(value);
+    });
 });
 
 describe('getErrorMessage', () => {
@@ -87,16 +81,13 @@ describe('getErrorMessage', () => {
             expected: '[object Object]',
             input: { message: 'not an error' },
         },
-    ])(
-        'should return $expected for $input',
-        (
-            {
-                expected,
-                input,
-            },
-            { expect },
-        ) => {
-            expect(getErrorMessage(input)).toBe(expected);
+    ])('should return $expected for $input', (
+        {
+            expected,
+            input,
         },
-    );
+        { expect },
+    ) => {
+        expect(getErrorMessage(input)).toBe(expected);
+    });
 });

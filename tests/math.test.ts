@@ -34,12 +34,9 @@ describe('toPercentageString', () => {
             name: 'bigints',
             numerator: 2n,
         },
-    ])(
-        'should format $name with the default precision and symbol',
-        ({ denominator, numerator }, { expect }) => {
-            expect(toPercentageString(numerator, denominator)).toBe('25.00%');
-        },
-    );
+    ])('should format $name with the default precision and symbol', ({ denominator, numerator }, { expect }) => {
+        expect(toPercentageString(numerator, denominator)).toBe('25.00%');
+    });
 
     it('should apply custom precision up to 20 places and omit the symbol when requested', ({ expect }) => {
         expect(
@@ -78,22 +75,19 @@ describe('toPercentageString', () => {
             name: 'infinite input',
             numerator: Number.POSITIVE_INFINITY,
         },
-    ])(
-        'should format the $name fallback as zero with the configured precision',
-        ({ denominator, numerator }, { expect }) => {
-            expect(toPercentageString(numerator, denominator)).toBe('0.00%');
-            expect(
-                toPercentageString(
-                    numerator,
-                    denominator,
-                    {
-                        decimalPlaces: 4,
-                        withSymbol: false,
-                    },
-                ),
-            ).toBe('0.0000');
-        },
-    );
+    ])('should format the $name fallback as zero with the configured precision', ({ denominator, numerator }, { expect }) => {
+        expect(toPercentageString(numerator, denominator)).toBe('0.00%');
+        expect(
+            toPercentageString(
+                numerator,
+                denominator,
+                {
+                    decimalPlaces: 4,
+                    withSymbol: false,
+                },
+            ),
+        ).toBe('0.0000');
+    });
 
     it('should round negative percentages and drop the sign when they round to zero', ({ expect }) => {
         expect(toPercentageString(-1, 3)).toBe('-33.33%');
@@ -121,12 +115,9 @@ describe('toPercentageString', () => {
         21,
         Number.NaN,
         Number.POSITIVE_INFINITY,
-    ])(
-        'should reject decimalPlaces %s',
-        (decimalPlaces, { expect }) => {
-            expect(() => toPercentageString(1, 3, { decimalPlaces })).toThrow(RangeError);
-        },
-    );
+    ])('should reject decimalPlaces %s', (decimalPlaces, { expect }) => {
+        expect(() => toPercentageString(1, 3, { decimalPlaces })).toThrow(RangeError);
+    });
 
     it('should reject invalid decimal input as a TypeError instead of returning the non-finite fallback', ({ expect }) => {
         expect(() => toPercentageString('not-a-number', 1)).toThrow(TypeError);

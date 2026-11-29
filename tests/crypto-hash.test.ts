@@ -108,17 +108,14 @@ describe('timingSafeEqualStrings', () => {
             b: 'ab',
             expected: false,
         },
-    ])(
-        'should compare $a and $b by their UTF-8 bytes without throwing',
-        (
-            {
-                a,
-                b,
-                expected,
-            },
-            { expect },
-        ) => {
-            expect(timingSafeEqualStrings(a, b)).toBe(expected);
+    ])('should compare $a and $b by their UTF-8 bytes without throwing', (
+        {
+            a,
+            b,
+            expected,
         },
-    );
+        { expect },
+    ) => {
+        expect(timingSafeEqualStrings(a, b)).toBe(expected);
+    });
 });

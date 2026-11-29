@@ -1,5 +1,4 @@
-// Alternation instead of a character class: V8 fails to match `[\p{...}]$` against supplementary-plane characters.
-/* eslint-disable regexp/prefer-character-class */
+/* eslint-disable regexp/prefer-character-class -- V8 fails to match `[\p{...}]$` against supplementary-plane characters. */
 const cjkEndRegExp = /(?:\p{Script=Bopomofo}|\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana})$/u;
 const cjkStartRegExp = /^(?:\p{Script=Bopomofo}|\p{Script=Han}|\p{Script=Hiragana}|\p{Script=Katakana})/u;
 /* eslint-enable regexp/prefer-character-class */

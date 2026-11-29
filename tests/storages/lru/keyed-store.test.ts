@@ -35,17 +35,14 @@ describe('createLruKeyedStore', () => {
         0,
         false,
         '',
-    ])(
-        'should preserve falsy cached value %j rather than treating it as missing',
-        (value, { expect }) => {
-            const cache = new LRUCache<string, boolean | number | string>({ max: 1 });
-            const store = createLruKeyedStore<boolean | number | string>(cache)((id: string) => id);
+    ])('should preserve falsy cached value %j rather than treating it as missing', (value, { expect }) => {
+        const cache = new LRUCache<string, boolean | number | string>({ max: 1 });
+        const store = createLruKeyedStore<boolean | number | string>(cache)((id: string) => id);
 
-            store.setItem(value, 'key');
+        store.setItem(value, 'key');
 
-            expect(store.getItem('key')).toBe(value);
-        },
-    );
+        expect(store.getItem('key')).toBe(value);
+    });
 
     it('should override the default TTL per item in milliseconds and resolve composite keys', ({ expect }) => {
         let now = 1000;
@@ -113,18 +110,15 @@ describe('createLruKeyedStore', () => {
     it.for([
         -1,
         Number.NaN,
-    ])(
-        'should reject TTL %s instead of storing an expired or never-expiring item',
-        (ttlMilliseconds, { expect }) => {
-            const cache = new LRUCache<string, string>({
-                max: 1,
-                ttl: 1000,
-            });
+    ])('should reject TTL %s instead of storing an expired or never-expiring item', (ttlMilliseconds, { expect }) => {
+        const cache = new LRUCache<string, string>({
+            max: 1,
+            ttl: 1000,
+        });
 
-            const store = createLruKeyedStore<string>(cache)((id: string) => id);
+        const store = createLruKeyedStore<string>(cache)((id: string) => id);
 
-            expect(() => store.setItemWithTtl(ttlMilliseconds, 'value', 'a')).toThrow(RangeError);
-            expect(cache.has('a')).toBe(false);
-        },
-    );
+        expect(() => store.setItemWithTtl(ttlMilliseconds, 'value', 'a')).toThrow(RangeError);
+        expect(cache.has('a')).toBe(false);
+    });
 });

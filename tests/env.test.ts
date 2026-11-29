@@ -26,14 +26,11 @@ describe('getRequiredEnv', () => {
         '',
         '0',
         'false',
-    ])(
-        'should preserve the defined value %j',
-        (value, { expect }) => {
-            vi.stubEnv('KIKIUTILS_TEST_VALUE', value);
+    ])('should preserve the defined value %j', (value, { expect }) => {
+        vi.stubEnv('KIKIUTILS_TEST_VALUE', value);
 
-            expect(getRequiredEnv('KIKIUTILS_TEST_VALUE')).toBe(value);
-        },
-    );
+        expect(getRequiredEnv('KIKIUTILS_TEST_VALUE')).toBe(value);
+    });
 
     it('should reject an undefined variable with its key', ({ expect }) => {
         vi.stubEnv('KIKIUTILS_TEST_VALUE', undefined);

@@ -83,8 +83,7 @@ export function createDiagnosticReporter(
                 const summary = suppressedCount ? ` (${suppressedCount} similar diagnostics suppressed)` : '';
                 let detail = '';
                 if (event.error !== undefined) {
-                    // Thrown values can be anything; a best-effort string is enough for a fallback line.
-                    // eslint-disable-next-line ts/no-base-to-string
+                    // eslint-disable-next-line ts/no-base-to-string -- Thrown values can be anything; a best-effort string is enough for a fallback line.
                     detail = ` ${event.error instanceof Error ? event.error.message : String(event.error)}`;
                 }
 

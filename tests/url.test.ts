@@ -46,12 +46,9 @@ describe('appendRedirectParamToUrl', () => {
             expected: '/login?redirect=%2Fdashboard#section?tab=home',
             url: '/login#section?tab=home',
         },
-    ])(
-        'should update the redirect parameter of $url',
-        ({ expected, url }, { expect }) => {
-            expect(appendRedirectParamToUrl(url, '/dashboard')).toBe(expected);
-        },
-    );
+    ])('should update the redirect parameter of $url', ({ expected, url }, { expect }) => {
+        expect(appendRedirectParamToUrl(url, '/dashboard')).toBe(expected);
+    });
 
     it('should store the normalized form of the redirect destination', ({ expect }) => {
         expect(appendRedirectParamToUrl('/login', '/x/..//evil.com')).toBe('/login?redirect=%2Fevil.com');
@@ -121,16 +118,13 @@ describe('normalizeRedirectPath', () => {
             expected: '/',
             input: '/a/../..',
         },
-    ])(
-        'should return the browser-resolved path for $input',
-        ({ expected, input }, { expect }) => {
-            const result = normalizeRedirectPath(input);
+    ])('should return the browser-resolved path for $input', ({ expected, input }, { expect }) => {
+        const result = normalizeRedirectPath(input);
 
-            expect(result).toBe(expected);
-            // The returned path must stay on the current origin when navigated to.
-            expect(new URL(result, 'https://app.test').origin).toBe('https://app.test');
-        },
-    );
+        expect(result).toBe(expected);
+        // The returned path must stay on the current origin when navigated to.
+        expect(new URL(result, 'https://app.test').origin).toBe('https://app.test');
+    });
 
     it.for([
         '',
@@ -148,13 +142,10 @@ describe('normalizeRedirectPath', () => {
             '//evil.com',
             '/safe',
         ],
-    ])(
-        'should select the default or custom fallback for %j',
-        (input, { expect }) => {
-            expect(normalizeRedirectPath(input)).toBe('/');
-            expect(normalizeRedirectPath(input, '/fallback')).toBe('/fallback');
-        },
-    );
+    ])('should select the default or custom fallback for %j', (input, { expect }) => {
+        expect(normalizeRedirectPath(input)).toBe('/');
+        expect(normalizeRedirectPath(input, '/fallback')).toBe('/fallback');
+    });
 
     it('should use the first array element', ({ expect }) => {
         expect(

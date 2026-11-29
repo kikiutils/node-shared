@@ -95,20 +95,17 @@ describe('enum value helpers', () => {
             numbers: [],
             strings: [],
         },
-    ])(
-        'should select values from $name without numeric reverse mappings',
-        (
-            {
-                all,
-                input,
-                numbers,
-                strings,
-            },
-            { expect },
-        ) => {
-            expect(getEnumValues(input)).toEqual(all);
-            expect(getEnumNumberValues(input)).toEqual(numbers);
-            expect(getEnumStringValues(input)).toEqual(strings);
+    ])('should select values from $name without numeric reverse mappings', (
+        {
+            all,
+            input,
+            numbers,
+            strings,
         },
-    );
+        { expect },
+    ) => {
+        expect(getEnumValues(input)).toEqual(all);
+        expect(getEnumNumberValues(input)).toEqual(numbers);
+        expect(getEnumStringValues(input)).toEqual(strings);
+    });
 });

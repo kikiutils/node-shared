@@ -5,6 +5,7 @@ import {
     vi,
 } from 'vitest';
 
+import type { RedisLikeScriptClient } from '../../src/redis/script-runner';
 import { createRedisScriptRunner } from '../../src/redis/script-runner';
 
 const source = 'return 1';
@@ -49,7 +50,7 @@ describe('createRedisScriptRunner', () => {
 
         const firstResult = { count: 1 };
         const secondResult = { count: 2 };
-        const send = vi.fn().mockResolvedValueOnce(firstResult).mockResolvedValueOnce(secondResult);
+        const send = vi.fn<RedisLikeScriptClient['send']>().mockResolvedValueOnce(firstResult).mockResolvedValueOnce(secondResult);
         const execute = createRedisScriptRunner<{ count: number }>({ send }, source);
 
         const result = await execute(keys, args);
@@ -73,7 +74,7 @@ describe('createRedisScriptRunner', () => {
     });
 
     it('should load a missing script before retrying with zero keys and arguments', async ({ expect }) => {
-        const send = vi.fn()
+        const send = vi.fn<RedisLikeScriptClient['send']>()
             .mockRejectedValueOnce(new Error('NOSCRIPT No matching script'))
             .mockResolvedValueOnce(digest)
             .mockResolvedValueOnce(1);
@@ -164,69 +165,60 @@ describe('createRedisScriptRunner', () => {
         undefined,
         1,
         5,
-    ])(
-        'should stop at the total attempt limit %s and preserve the final error',
-        async (maxAttempts, { expect }) => {
-            const limit = maxAttempts ?? 3;
-            const errors = Array.from({ length: limit }, (_, index) => new Error(`NOSCRIPT attempt ${index + 1}`));
-            let attempts = 0;
-            const send = vi.fn(async (command: string) => {
-                if (command === 'SCRIPT') return digest;
-                throw errors[attempts++]!;
-            });
+    ])('should stop at the total attempt limit %s and preserve the final error', async (maxAttempts, { expect }) => {
+        const limit = maxAttempts ?? 3;
+        const errors = Array.from({ length: limit }, (_, index) => new Error(`NOSCRIPT attempt ${index + 1}`));
+        let attempts = 0;
+        const send = vi.fn(async (command: string) => {
+            if (command === 'SCRIPT') return digest;
+            throw errors[attempts++]!;
+        });
 
-            const execute = createRedisScriptRunner({ send }, source, maxAttempts);
+        const execute = createRedisScriptRunner({ send }, source, maxAttempts);
 
-            await expect(execute([], [])).rejects.toBe(errors[limit - 1]);
-            expect(send.mock.calls.map(([command]) => command)).toEqual([
-                ...Array
-                    .from(
-                        { length: limit - 1 },
-                        () => [
-                            'EVALSHA',
-                            'SCRIPT',
-                        ],
-                    )
-                    .flat(),
-                'EVALSHA',
-            ]);
-        },
-    );
+        await expect(execute([], [])).rejects.toBe(errors[limit - 1]);
+        expect(send.mock.calls.map(([command]) => command)).toEqual([
+            ...Array
+                .from(
+                    { length: limit - 1 },
+                    () => [
+                        'EVALSHA',
+                        'SCRIPT',
+                    ],
+                )
+                .flat(),
+            'EVALSHA',
+        ]);
+    });
 
     it.for([
         new Error('Redis unavailable'),
         new Error('ERR Lua failure mentioning NOSCRIPT'),
         new Error('NOSCRIPTED is not a missing-script error'),
         'NOSCRIPT No matching script',
-    ])(
-        'should preserve unrelated or unsupported rejections without retrying: %s',
-        async (error, { expect }) => {
-            const send = vi.fn().mockRejectedValue(error);
-            const execute = createRedisScriptRunner({ send }, source);
+    ])('should preserve unrelated or unsupported rejections without retrying: %s', async (error, { expect }) => {
+        const send = vi.fn<RedisLikeScriptClient['send']>().mockRejectedValue(error);
+        const execute = createRedisScriptRunner({ send }, source);
 
-            await expect(execute([], [])).rejects.toBe(error);
-            expect(send).toHaveBeenCalledExactlyOnceWith(
-                'EVALSHA',
-                [
-                    digest,
-                    '0',
-                ],
-            );
-        },
-    );
+        await expect(execute([], [])).rejects.toBe(error);
+        expect(send).toHaveBeenCalledExactlyOnceWith(
+            'EVALSHA',
+            [
+                digest,
+                '0',
+            ],
+        );
+    });
 
     it.for([
         0,
         1.5,
         Number.NaN,
         Number.MAX_SAFE_INTEGER + 1,
-    ])(
-        'should reject invalid attempt limit %s before sending commands',
-        (maxAttempts, { expect }) => {
-            const send = vi.fn();
+    ])('should reject invalid attempt limit %s before sending commands', (maxAttempts, { expect }) => {
+        const send = vi.fn<RedisLikeScriptClient['send']>();
 
-            expect(() => createRedisScriptRunner({ send }, source, maxAttempts)).toThrow(RangeError);
-            expect(send).not.toHaveBeenCalled();
-        },
-    );
+        expect(() => createRedisScriptRunner({ send }, source, maxAttempts)).toThrow(RangeError);
+        expect(send).not.toHaveBeenCalled();
+    });
 });

@@ -9,7 +9,7 @@ import * as fsp from 'node:fs/promises';
 import * as nodePath from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-type DropFirstParameters<T extends (...args: any) => any> = Parameters<T> extends [any, ...infer R] ? R : never;
+type DropFirstParameters<T extends (...args: never) => unknown> = Parameters<T> extends [unknown, ...infer R] ? R : never;
 
 /** `file:` URL objects are converted to file system paths, while `file:` strings are plain path text. */
 export type PathLike = fs.PathLike | Path;
@@ -200,11 +200,11 @@ export class Path {
         pattern: readonly string[] | string,
         options?: Omit<fs.GlobOptions, 'cwd'>,
     ): NodeJS.AsyncIterator<fs.Dirent | string>;
-    glob(pattern: readonly string[] | string, options?: any): any {
+    glob(pattern: readonly string[] | string, options?: unknown): unknown {
         return fsp.glob(
             pattern,
             {
-                ...options,
+                ...options as fs.GlobOptions | undefined,
                 cwd: this.#value,
             },
         );
@@ -260,8 +260,8 @@ export class Path {
           | null,
     ): Promise<void>;
     mkdir(options?: fs.MakeDirectoryOptions | fs.Mode | null): Promise<string | undefined>;
-    async mkdir(...args: any): Promise<any> {
-        return await fsp.mkdir(this.#value, ...args);
+    async mkdir(options?: unknown): Promise<unknown> {
+        return await fsp.mkdir(this.#value, options as fs.MakeDirectoryOptions | fs.Mode | null | undefined);
     }
 
     async open(...args: DropFirstParameters<typeof fsp.open>) {
@@ -314,8 +314,8 @@ export class Path {
           | BufferEncoding
           | null,
     ): Promise<Array<fs.Dirent<Buffer>> | Buffer[] | fs.Dirent[] | string[]>;
-    async readdir(...args: any): Promise<any> {
-        return await fsp.readdir(this.#value, ...args);
+    async readdir(options?: unknown): Promise<unknown> {
+        return await fsp.readdir(this.#value, options as Parameters<typeof fsp.readdir>[1]);
     }
 
     readFile(
@@ -344,8 +344,8 @@ export class Path {
             | BufferEncoding
             | null,
     ): Promise<Buffer | string>;
-    async readFile(...args: any): Promise<any> {
-        return await fsp.readFile(this.#value, ...args);
+    async readFile(options?: unknown): Promise<unknown> {
+        return await fsp.readFile(this.#value, options as Parameters<typeof fsp.readFile>[1]);
     }
 
     readlink(options?: BufferEncoding | fs.ObjectEncodingOptions | null): Promise<string>;
@@ -353,8 +353,8 @@ export class Path {
     readlink(
         options?: BufferEncoding | fs.BufferEncodingOption | fs.ObjectEncodingOptions | null,
     ): Promise<Buffer | string>;
-    async readlink(...args: any): Promise<any> {
-        return await fsp.readlink(this.#value, ...args);
+    async readlink(options?: unknown): Promise<unknown> {
+        return await fsp.readlink(this.#value, options as Parameters<typeof fsp.readlink>[1]);
     }
 
     realpath(options?: BufferEncoding | fs.ObjectEncodingOptions | null): Promise<string>;
@@ -362,8 +362,8 @@ export class Path {
     realpath(
         options?: BufferEncoding | fs.BufferEncodingOption | fs.ObjectEncodingOptions | null,
     ): Promise<Buffer | string>;
-    async realpath(...args: any): Promise<any> {
-        return await fsp.realpath(this.#value, ...args);
+    async realpath(options?: unknown): Promise<unknown> {
+        return await fsp.realpath(this.#value, options as Parameters<typeof fsp.realpath>[1]);
     }
 
     async rename(newPath: PathLike) {

@@ -29,68 +29,62 @@ describe.for([
         name: 'delayOrThrow',
         wait: delayOrThrow,
     },
-])(
-    '$name',
-    ({ wait }) => {
-        it('should remain pending until the requested duration elapses', async ({ expect }) => {
-            const settled = vi.fn();
-            const promise = wait(100).then(settled);
+])('$name', ({ wait }) => {
+    it('should remain pending until the requested duration elapses', async ({ expect }) => {
+        const settled = vi.fn<() => void>();
+        const promise = wait(100).then(settled);
 
-            await vi.advanceTimersByTimeAsync(99);
+        await vi.advanceTimersByTimeAsync(99);
 
-            expect(settled).not.toHaveBeenCalled();
-            await vi.advanceTimersByTimeAsync(1);
+        expect(settled).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
 
-            await expect(promise).resolves.toBeUndefined();
-            expect(settled).toHaveBeenCalledOnce();
-            expect(vi.getTimerCount()).toBe(0);
-        });
+        await expect(promise).resolves.toBeUndefined();
+        expect(settled).toHaveBeenCalledOnce();
+        expect(vi.getTimerCount()).toBe(0);
+    });
 
-        it('should remove the abort listener on normal completion', async ({ expect }) => {
-            const controller = new AbortController();
-            const remove = vi.spyOn(controller.signal, 'removeEventListener');
-            const promise = wait(100, controller.signal);
+    it('should remove the abort listener on normal completion', async ({ expect }) => {
+        const controller = new AbortController();
+        const remove = vi.spyOn(controller.signal, 'removeEventListener');
+        const promise = wait(100, controller.signal);
 
-            await vi.advanceTimersByTimeAsync(100);
+        await vi.advanceTimersByTimeAsync(100);
 
-            await expect(promise).resolves.toBeUndefined();
-            expect(remove).toHaveBeenCalledExactlyOnceWith('abort', expect.any(Function));
-        });
+        await expect(promise).resolves.toBeUndefined();
+        expect(remove).toHaveBeenCalledExactlyOnceWith('abort', expect.any(Function));
+    });
 
-        it('should resolve a negative duration without a runtime warning', async ({ expect }) => {
-            vi.useRealTimers();
-            const emitWarning = vi.spyOn(process, 'emitWarning');
+    it('should resolve a negative duration without a runtime warning', async ({ expect }) => {
+        vi.useRealTimers();
+        const emitWarning = vi.spyOn(process, 'emitWarning');
 
-            await expect(wait(-1)).resolves.toBeUndefined();
-            expect(emitWarning).not.toHaveBeenCalled();
-        });
+        await expect(wait(-1)).resolves.toBeUndefined();
+        expect(emitWarning).not.toHaveBeenCalled();
+    });
 
-        it.for([
-            Number.NaN,
-            Number.POSITIVE_INFINITY,
-            2 ** 31,
-        ])(
-            'should reject %s instead of letting the timer fire after 1 ms',
-            async (ms, { expect }) => {
-                await expect(wait(ms)).rejects.toThrow(RangeError);
-                await expect(wait(ms, AbortSignal.abort())).rejects.toThrow(RangeError);
-                expect(vi.getTimerCount()).toBe(0);
-            },
-        );
+    it.for([
+        Number.NaN,
+        Number.POSITIVE_INFINITY,
+        2 ** 31,
+    ])('should reject %s instead of letting the timer fire after 1 ms', async (ms, { expect }) => {
+        await expect(wait(ms)).rejects.toThrow(RangeError);
+        await expect(wait(ms, AbortSignal.abort())).rejects.toThrow(RangeError);
+        expect(vi.getTimerCount()).toBe(0);
+    });
 
-        it('should accept the largest timer delay', async ({ expect }) => {
-            const settled = vi.fn();
-            const promise = wait(2 ** 31 - 1).then(settled);
+    it('should accept the largest timer delay', async ({ expect }) => {
+        const settled = vi.fn<() => void>();
+        const promise = wait(2 ** 31 - 1).then(settled);
 
-            await vi.advanceTimersByTimeAsync(2 ** 31 - 2);
+        await vi.advanceTimersByTimeAsync(2 ** 31 - 2);
 
-            expect(settled).not.toHaveBeenCalled();
-            await vi.advanceTimersByTimeAsync(1);
+        expect(settled).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1);
 
-            await expect(promise).resolves.toBeUndefined();
-        });
-    },
-);
+        await expect(promise).resolves.toBeUndefined();
+    });
+});
 
 describe('delay', () => {
     it('should resolve on abort without keeping the timer', async ({ expect }) => {

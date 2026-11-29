@@ -108,23 +108,20 @@ describe('class Path', () => {
                     expected: String.raw`\\?\UNC\server\share\dir`,
                     input: String.raw`\\server\share\dir`,
                 },
-            ])(
-                'should preserve the Windows namespace prefix of $input',
-                async (
-                    {
-                        expected,
-                        input,
-                    },
-                    { expect },
-                ) => {
-                    const WindowsPath = await loadWindowsPath();
-                    const namespaced = new WindowsPath(input).toNamespacedPath();
-
-                    expect(namespaced).toBeInstanceOf(WindowsPath);
-                    expect(namespaced.value).toBe(expected);
-                    expect(namespaced.join('file.txt').value).toBe(`${expected}\\file.txt`);
+            ])('should preserve the Windows namespace prefix of $input', async (
+                {
+                    expected,
+                    input,
                 },
-            );
+                { expect },
+            ) => {
+                const WindowsPath = await loadWindowsPath();
+                const namespaced = new WindowsPath(input).toNamespacedPath();
+
+                expect(namespaced).toBeInstanceOf(WindowsPath);
+                expect(namespaced.value).toBe(expected);
+                expect(namespaced.join('file.txt').value).toBe(`${expected}\\file.txt`);
+            });
 
             it('should keep drive-relative paths drive-relative when replacing the final component', async ({ expect }) => {
                 const WindowsPath = await loadWindowsPath();
@@ -139,14 +136,11 @@ describe('class Path', () => {
             it.for([
                 'C:\\',
                 '\\\\server\\share\\',
-            ])(
-                'should reject replacing the final component of the root %j',
-                async (input, { expect }) => {
-                    const WindowsPath = await loadWindowsPath();
+            ])('should reject replacing the final component of the root %j', async (input, { expect }) => {
+                const WindowsPath = await loadWindowsPath();
 
-                    expect(() => new WindowsPath(input).withName('bar.txt')).toThrow(TypeError);
-                },
-            );
+                expect(() => new WindowsPath(input).withName('bar.txt')).toThrow(TypeError);
+            });
         });
 
         it('should accept Path instances and file URLs as path inputs', ({ expect }) => {
@@ -185,38 +179,29 @@ describe('class Path', () => {
             'zst',
             '.',
             '.a/b',
-        ])(
-            'should reject the invalid extension %j',
-            (extension, { expect }) => {
-                expect(() => new Path('/tmp', 'bar.txt').withExtension(extension)).toThrow(TypeError);
-            },
-        );
+        ])('should reject the invalid extension %j', (extension, { expect }) => {
+            expect(() => new Path('/tmp', 'bar.txt').withExtension(extension)).toThrow(TypeError);
+        });
 
         it.for([
             '',
             '.',
             '..',
             'a/b',
-        ])(
-            'should reject the invalid name %j',
-            (name, { expect }) => {
-                expect(() => new Path('/tmp', 'bar.txt').withName(name)).toThrow(TypeError);
-            },
-        );
+        ])('should reject the invalid name %j', (name, { expect }) => {
+            expect(() => new Path('/tmp', 'bar.txt').withName(name)).toThrow(TypeError);
+        });
 
         it.for([
             parse(resolve('/')).root,
             '.',
             '..',
-        ])(
-            'should reject replacing the final component of %j',
-            (input, { expect }) => {
-                const path = new Path(input);
+        ])('should reject replacing the final component of %j', (input, { expect }) => {
+            const path = new Path(input);
 
-                expect(() => path.withName('bar.txt')).toThrow(TypeError);
-                expect(() => path.withExtension('.txt')).toThrow(TypeError);
-            },
-        );
+            expect(() => path.withName('bar.txt')).toThrow(TypeError);
+            expect(() => path.withExtension('.txt')).toThrow(TypeError);
+        });
     });
 
     describe('file system operations', () => {
@@ -422,7 +407,8 @@ describe('class Path', () => {
             const iterator = watcher[Symbol.asyncIterator]();
             const next = iterator.next();
             await file.appendFile(' world');
-            const filename = (await next).value?.filename;
+            const result = await next;
+            const filename = result.done ? undefined : result.value.filename;
             await iterator.return?.();
 
             expect(filename).toBe('file.txt');

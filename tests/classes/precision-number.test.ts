@@ -54,12 +54,9 @@ describe('class PrecisionNumber', () => {
                 input: '9007199254740993',
                 name: 'a value beyond safe native precision',
             },
-        ])(
-            'should normalize $name',
-            ({ expected, input }, { expect }) => {
-                expect(new PrecisionNumber(input).value).toBe(expected);
-            },
-        );
+        ])('should normalize $name', ({ expected, input }, { expect }) => {
+            expect(new PrecisionNumber(input).value).toBe(expected);
+        });
 
         it('should apply custom precision and rounding', ({ expect }) => {
             const value = new PrecisionNumber('123.456', 3, Decimal.ROUND_UP);
@@ -86,13 +83,10 @@ describe('class PrecisionNumber', () => {
             Number.NaN,
             Number.POSITIVE_INFINITY,
             new Decimal('Infinity'),
-        ])(
-            'should reject %s as a value or operand',
-            (input, { expect }) => {
-                expect(() => new PrecisionNumber(input)).toThrow(TypeError);
-                expect(() => new PrecisionNumber('1').plus(input)).toThrow(TypeError);
-            },
-        );
+        ])('should reject %s as a value or operand', (input, { expect }) => {
+            expect(() => new PrecisionNumber(input)).toThrow(TypeError);
+            expect(() => new PrecisionNumber('1').plus(input)).toThrow(TypeError);
+        });
 
         it('should create instances from valid input and return undefined otherwise', ({ expect }) => {
             const value = PrecisionNumber.tryFrom(' 1.239 ', 3, Decimal.ROUND_UP);
@@ -140,21 +134,18 @@ describe('class PrecisionNumber', () => {
                 decimalPlaces: 2,
                 rounding: 1.5 as Decimal.Rounding,
             },
-        ])(
-            'should reject decimalPlaces $decimalPlaces with rounding $rounding as a format',
-            (
-                {
-                    decimalPlaces,
-                    rounding,
-                },
-                { expect },
-            ) => {
-                expect(() => new PrecisionNumber('1', decimalPlaces, rounding)).toThrow(RangeError);
-                expect(() => new PrecisionNumber('1').toFixed(decimalPlaces, rounding)).toThrow(RangeError);
-                expect(() => PrecisionNumber.tryFrom('1', decimalPlaces, rounding)).toThrow(RangeError);
-                expect(() => PrecisionNumber.tryFrom('invalid', decimalPlaces, rounding)).toThrow(RangeError);
+        ])('should reject decimalPlaces $decimalPlaces with rounding $rounding as a format', (
+            {
+                decimalPlaces,
+                rounding,
             },
-        );
+            { expect },
+        ) => {
+            expect(() => new PrecisionNumber('1', decimalPlaces, rounding)).toThrow(RangeError);
+            expect(() => new PrecisionNumber('1').toFixed(decimalPlaces, rounding)).toThrow(RangeError);
+            expect(() => PrecisionNumber.tryFrom('1', decimalPlaces, rounding)).toThrow(RangeError);
+            expect(() => PrecisionNumber.tryFrom('invalid', decimalPlaces, rounding)).toThrow(RangeError);
+        });
 
         it('should reject non-number format arguments as a TypeError', ({ expect }) => {
             // @ts-expect-error Untyped callers can pass configuration strings.
@@ -221,28 +212,25 @@ describe('class PrecisionNumber', () => {
                 method: 'toNearest',
                 operand: '0.05',
             },
-        ] as const)(
-            'should return a new instance with the same configuration from $method($operand) on $input',
-            (
-                {
-                    expected,
-                    input,
-                    method,
-                    operand,
-                },
-                { expect },
-            ) => {
-                const original = new PrecisionNumber(input, 3, Decimal.ROUND_UP);
-                const result = original[method](operand);
-
-                expect(result).toBeInstanceOf(PrecisionNumber);
-                expect(result).not.toBe(original);
-                expect(result.value).toBe(expected);
-                expect(result.decimalPlaces).toBe(3);
-                expect(result.rounding).toBe(Decimal.ROUND_UP);
-                expect(original.value).toBe(input);
+        ] as const)('should return a new instance with the same configuration from $method($operand) on $input', (
+            {
+                expected,
+                input,
+                method,
+                operand,
             },
-        );
+            { expect },
+        ) => {
+            const original = new PrecisionNumber(input, 3, Decimal.ROUND_UP);
+            const result = original[method](operand);
+
+            expect(result).toBeInstanceOf(PrecisionNumber);
+            expect(result).not.toBe(original);
+            expect(result.value).toBe(expected);
+            expect(result.decimalPlaces).toBe(3);
+            expect(result.rounding).toBe(Decimal.ROUND_UP);
+            expect(original.value).toBe(input);
+        });
 
         it.for([
             {
@@ -265,26 +253,23 @@ describe('class PrecisionNumber', () => {
                 input: '1.99',
                 method: 'floor',
             },
-        ] as const)(
-            'should return a new instance with the same configuration from $method on $input',
-            (
-                {
-                    expected,
-                    input,
-                    method,
-                },
-                { expect },
-            ) => {
-                const original = new PrecisionNumber(input, 2, Decimal.ROUND_HALF_UP);
-                const result = original[method]();
-
-                expect(result).not.toBe(original);
-                expect(result.value).toBe(expected);
-                expect(result.decimalPlaces).toBe(2);
-                expect(result.rounding).toBe(Decimal.ROUND_HALF_UP);
-                expect(original.value).toBe(input);
+        ] as const)('should return a new instance with the same configuration from $method on $input', (
+            {
+                expected,
+                input,
+                method,
             },
-        );
+            { expect },
+        ) => {
+            const original = new PrecisionNumber(input, 2, Decimal.ROUND_HALF_UP);
+            const result = original[method]();
+
+            expect(result).not.toBe(original);
+            expect(result.value).toBe(expected);
+            expect(result.decimalPlaces).toBe(2);
+            expect(result.rounding).toBe(Decimal.ROUND_HALF_UP);
+            expect(original.value).toBe(input);
+        });
 
         it('should round to the nearest step with the instance or an explicit rounding mode', ({ expect }) => {
             const value = new PrecisionNumber('1.23');
@@ -429,17 +414,14 @@ describe('class PrecisionNumber', () => {
                 expected: '4.00',
                 input: '5.00',
             },
-        ])(
-            'should clamp $input inclusively without mutating the original',
-            ({ expected, input }, { expect }) => {
-                const original = new PrecisionNumber(input);
-                const result = original.clamp('2', '4');
+        ])('should clamp $input inclusively without mutating the original', ({ expected, input }, { expect }) => {
+            const original = new PrecisionNumber(input);
+            const result = original.clamp('2', '4');
 
-                expect(result).not.toBe(original);
-                expect(result.value).toBe(expected);
-                expect(original.value).toBe(input);
-            },
-        );
+            expect(result).not.toBe(original);
+            expect(result.value).toBe(expected);
+            expect(original.value).toBe(input);
+        });
 
         it('should reject inverted clamp bounds', ({ expect }) => {
             const value = new PrecisionNumber('3');

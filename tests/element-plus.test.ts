@@ -20,17 +20,14 @@ describe('createElFormItemRuleWithDefaults', () => {
                 type: undefined,
             },
         },
-    ])(
-        'should create a required string rule validated on blur when the options are $name',
-        ({ options }, { expect }) => {
-            expect(createElFormItemRuleWithDefaults('Required', options)).toEqual<FormItemRule>({
-                message: 'Required',
-                required: true,
-                trigger: 'blur',
-                type: 'string',
-            });
-        },
-    );
+    ])('should create a required string rule validated on blur when the options are $name', ({ options }, { expect }) => {
+        expect(createElFormItemRuleWithDefaults('Required', options)).toEqual<FormItemRule>({
+            message: 'Required',
+            required: true,
+            trigger: 'blur',
+            type: 'string',
+        });
+    });
 
     it('should override defaults while preserving extra fields and the original options', ({ expect }) => {
         const validator = () => true;

@@ -13,7 +13,7 @@ import {
     assignUrlWithRedirectParamFromCurrentLocation,
 } from '../src/web';
 
-const assign = vi.fn();
+const assign = vi.fn<Location['assign']>();
 const originalLocation = Object.getOwnPropertyDescriptor(window, 'location')!;
 
 beforeEach(() => {
@@ -61,14 +61,11 @@ describe('appendRedirectParamFromCurrentLocationToUrl', () => {
             expected: '/login?redirect=%2Fa%2Fb%3Ftab%3Dsettings%23section',
             pathname: '///a/b',
         },
-    ])(
-        'should collapse leading slashes of $pathname into a single slash',
-        ({ expected, pathname }, { expect }) => {
-            window.location.pathname = pathname;
+    ])('should collapse leading slashes of $pathname into a single slash', ({ expected, pathname }, { expect }) => {
+        window.location.pathname = pathname;
 
-            expect(appendRedirectParamFromCurrentLocationToUrl('/login')).toBe(expected);
-        },
-    );
+        expect(appendRedirectParamFromCurrentLocationToUrl('/login')).toBe(expected);
+    });
 });
 
 describe('assignUrlWithRedirectParamFromCurrentLocation', () => {

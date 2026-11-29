@@ -19,7 +19,7 @@ export async function delayOrThrow(ms: number, signal?: AbortSignal): Promise<vo
         }
 
         const onAbort = () => {
-            // eslint-disable-next-line ts/no-use-before-define
+            // eslint-disable-next-line ts/no-use-before-define -- The listener is added after `timeout` is assigned.
             clearTimeout(timeout);
             reject(signal!.reason);
         };

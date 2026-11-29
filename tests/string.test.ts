@@ -107,18 +107,15 @@ describe('joinCjkText', () => {
                 'IP',
             ],
         },
-    ])(
-        'should handle $name',
-        (
-            {
-                expected,
-                parts,
-            },
-            { expect },
-        ) => {
-            expect(joinCjkText(...parts)).toBe(expected);
+    ])('should handle $name', (
+        {
+            expected,
+            parts,
         },
-    );
+        { expect },
+    ) => {
+        expect(joinCjkText(...parts)).toBe(expected);
+    });
 
     it('should return an empty string without parts', ({ expect }) => {
         expect(joinCjkText()).toBe('');

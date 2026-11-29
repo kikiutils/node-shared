@@ -58,18 +58,15 @@ describe('createRedisMsgpackStorage', () => {
         '',
         false,
         null,
-    ])(
-        'should serialize %j to a buffer and deserialize it on read',
-        async (value, { expect }) => {
-            const storage = createRedisMsgpackStorage(adapter);
+    ])('should serialize %j to a buffer and deserialize it on read', async (value, { expect }) => {
+        const storage = createRedisMsgpackStorage(adapter);
 
-            expect(Object.isFrozen(storage)).toBe(true);
-            await expect(storage.setItem('key', value)).resolves.toBe(true);
-            expect(adapter.setBuffer).toHaveBeenCalledWith('key', expect.any(Uint8Array));
-            await expect(storage.getItem('key')).resolves.toEqual(value);
-            await expect(storage.hasItem('key')).resolves.toBe(true);
-        },
-    );
+        expect(Object.isFrozen(storage)).toBe(true);
+        await expect(storage.setItem('key', value)).resolves.toBe(true);
+        expect(adapter.setBuffer).toHaveBeenCalledWith('key', expect.any(Uint8Array));
+        await expect(storage.getItem('key')).resolves.toEqual(value);
+        await expect(storage.hasItem('key')).resolves.toBe(true);
+    });
 
     it('should return null for missing values and false for unsuccessful writes/removals', async ({ expect }) => {
         const storage = createRedisMsgpackStorage({
@@ -129,15 +126,12 @@ describe('createRedisMsgpackStorage', () => {
         Number.NaN,
         Number.POSITIVE_INFINITY,
         Number.MAX_SAFE_INTEGER + 1,
-    ])(
-        'should reject TTL %s, which Redis does not accept as an expiry, without calling the adapter',
-        async (ttlSeconds, { expect }) => {
-            const storage = createRedisMsgpackStorage(adapter);
+    ])('should reject TTL %s, which Redis does not accept as an expiry, without calling the adapter', async (ttlSeconds, { expect }) => {
+        const storage = createRedisMsgpackStorage(adapter);
 
-            await expect(storage.setItemWithTtl('key', ttlSeconds, 'value')).rejects.toThrow(RangeError);
-            await expect(storage.setItemWithTtlIfAbsent('key', ttlSeconds, 'value')).rejects.toThrow(RangeError);
-            expect(adapter.setBufferWithTtl).not.toHaveBeenCalled();
-            expect(adapter.setBufferWithTtlIfAbsent).not.toHaveBeenCalled();
-        },
-    );
+        await expect(storage.setItemWithTtl('key', ttlSeconds, 'value')).rejects.toThrow(RangeError);
+        await expect(storage.setItemWithTtlIfAbsent('key', ttlSeconds, 'value')).rejects.toThrow(RangeError);
+        expect(adapter.setBufferWithTtl).not.toHaveBeenCalled();
+        expect(adapter.setBufferWithTtlIfAbsent).not.toHaveBeenCalled();
+    });
 });

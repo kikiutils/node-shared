@@ -15,7 +15,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Writable } from 'node:stream';
-import { setTimeout as sleep } from 'node:timers/promises';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 
@@ -34,16 +34,21 @@ import type {
     NodeLogger,
     NodeLoggerOptions,
 } from '../../src/logger/node/types';
-import type { LoggerMethod } from '../../src/logger/types';
+import type {
+    LoggerMethod,
+    LoggerOptions,
+} from '../../src/logger/types';
 import { useFakeClock } from '../_helpers/logger';
 
 vi.mock(
     'node:fs',
     async (importOriginal) => ({
         ...await importOriginal<typeof import('node:fs')>(),
-        writeSync: vi.fn(),
+        writeSync: vi.fn<typeof writeSync>(),
     }),
 );
+
+type OnError = NonNullable<LoggerOptions['onError']>;
 
 const ansiPrefix = '\u001B[';
 let directory: string;
@@ -294,23 +299,20 @@ describe('createNodeLogger', () => {
                 'a Buffer',
                 (path) => ({ path: Buffer.from(path) }),
             ],
-        ])(
-            'should accept the file path as %s and create parent directories',
-            async ([, createFile], { expect }) => {
-                const path = join(directory, 'nested', 'deeper', 'app.log');
-                const logger = await createTrackedLogger({
-                    console: false,
-                    file: createFile(path),
-                    icons: false,
-                    timestamp: false,
-                });
+        ])('should accept the file path as %s and create parent directories', async ([, createFile], { expect }) => {
+            const path = join(directory, 'nested', 'deeper', 'app.log');
+            const logger = await createTrackedLogger({
+                console: false,
+                file: createFile(path),
+                icons: false,
+                timestamp: false,
+            });
 
-                await logger.info('hello');
-                await logger.close();
+            await logger.info('hello');
+            await logger.close();
 
-                await expect(readFile(path, 'utf8')).resolves.toBe('hello\n');
-            },
-        );
+            await expect(readFile(path, 'utf8')).resolves.toBe('hello\n');
+        });
     });
 
     describe('file option validation', () => {
@@ -459,22 +461,19 @@ describe('createNodeLogger', () => {
                 }),
                 RangeError,
             ],
-        ])(
-            'should reject the factory for %s without creating the target directory',
-            async (
-                [
-                    , createFile,
-                    errorType,
-                ],
-                { expect },
-            ) => {
-                const path = join(directory, 'nested', 'app.log');
+        ])('should reject the factory for %s without creating the target directory', async (
+            [
+                , createFile,
+                errorType,
+            ],
+            { expect },
+        ) => {
+            const path = join(directory, 'nested', 'app.log');
 
-                await expect(createNodeLogger({ file: createFile(path) as never })).rejects.toBeInstanceOf(errorType);
+            await expect(createNodeLogger({ file: createFile(path) as never })).rejects.toBeInstanceOf(errorType);
 
-                expect(existsSync(join(directory, 'nested'))).toBe(false);
-            },
-        );
+            expect(existsSync(join(directory, 'nested'))).toBe(false);
+        });
 
         it('should reject invalid shared options from the factory', async ({ expect }) => {
             await expect(createNodeLogger({ level: 'bogus' as never })).rejects.toBeInstanceOf(TypeError);
@@ -503,7 +502,7 @@ describe('createNodeLogger', () => {
         it('should write [uninspectable value] for a throwing custom inspect, keep other arguments, and report a format diagnostic', async ({ expect }) => {
             const streams = mockStreams();
             const path = join(directory, 'app.log');
-            const onError = vi.fn();
+            const onError = vi.fn<OnError>();
             const logger = await createTrackedLogger({
                 file: { path },
                 icons: false,
@@ -533,7 +532,7 @@ describe('createNodeLogger', () => {
             failFileWrites();
 
             const streams = mockStreams();
-            const onError = vi.fn();
+            const onError = vi.fn<OnError>();
             const logger = await createTrackedLogger({
                 file: { path: join(directory, 'app.log') },
                 icons: false,
@@ -570,7 +569,7 @@ describe('createNodeLogger', () => {
         it('should count every in-flight record of a burst as failed when the stream fails', async ({ expect }) => {
             failFileWrites();
 
-            const onError = vi.fn();
+            const onError = vi.fn<OnError>();
             const logger = await createTrackedLogger({
                 console: false,
                 file: { path: join(directory, 'app.log') },
@@ -598,7 +597,7 @@ describe('createNodeLogger', () => {
 
     describe('file open failure', () => {
         it('should reject the factory without reporting a diagnostic when the path is a directory', async ({ expect }) => {
-            const onError = vi.fn();
+            const onError = vi.fn<OnError>();
 
             await expect(createNodeLogger({
                 console: false,
@@ -620,7 +619,7 @@ describe('createNodeLogger', () => {
                 },
             });
 
-            const onError = vi.fn();
+            const onError = vi.fn<OnError>();
             const logger = await createLoggerWithRotationStream(stream, { onError });
             await logger.info('record');
 
@@ -646,7 +645,7 @@ describe('createNodeLogger', () => {
                     maxPendingBytes: Buffer.byteLength(line),
                     path,
                 },
-                onError: vi.fn(),
+                onError: vi.fn<OnError>(),
                 timestamp: false,
             });
 
@@ -662,7 +661,7 @@ describe('createNodeLogger', () => {
         it('should drop a record larger than maxPendingBytes, report overflow, and still resolve', async ({ expect }) => {
             useFakeClock();
             const path = join(directory, 'app.log');
-            const onError = vi.fn();
+            const onError = vi.fn<OnError>();
             const logger = await createTrackedLogger({
                 console: false,
                 file: {
@@ -719,7 +718,7 @@ describe('createNodeLogger', () => {
                     path,
                 },
                 icons: false,
-                onError: vi.fn(),
+                onError: vi.fn<OnError>(),
                 timestamp: false,
             });
 
@@ -801,9 +800,9 @@ describe('createNodeLogger', () => {
                 closed = true;
             });
 
-            await sleep(20);
+            await vi.waitFor(() => expect(callbacks).toHaveLength(1));
+            await nextTurn();
 
-            expect(callbacks).toHaveLength(1);
             expect(closed).toBe(false);
 
             callbacks[0]!();
@@ -856,7 +855,7 @@ describe('createNodeLogger', () => {
         it('should drop records logged once close() starts, report a closed diagnostic, and still flush the earlier one', async ({ expect }) => {
             const streams = mockStreams();
             const path = join(directory, 'app.log');
-            const onError = vi.fn();
+            const onError = vi.fn<OnError>();
             const logger = await createTrackedLogger({
                 file: { path },
                 icons: false,
@@ -890,42 +889,39 @@ describe('createNodeLogger', () => {
                 'plain-text',
                 false,
             ],
-        ] as const)(
-            'should rotate by size into at most maxFiles %s history files',
-            async ([, compress], { expect }) => {
-                const path = join(directory, 'app.log');
-                const logger = await createTrackedLogger({
-                    console: false,
-                    file: {
-                        path,
-                        rotate: {
-                            compress,
-                            maxFiles: 2,
-                            maxFileSize: '1K',
-                        },
+        ] as const)('should rotate by size into at most maxFiles %s history files', async ([, compress], { expect }) => {
+            const path = join(directory, 'app.log');
+            const logger = await createTrackedLogger({
+                console: false,
+                file: {
+                    path,
+                    rotate: {
+                        compress,
+                        maxFiles: 2,
+                        maxFileSize: '1K',
                     },
-                    icons: false,
-                    timestamp: false,
-                });
+                },
+                icons: false,
+                timestamp: false,
+            });
 
-                await writeNumberedLines(logger, 40);
-                await logger.close();
+            await writeNumberedLines(logger, 40);
+            await logger.close();
 
-                const history = (await readdir(directory)).filter((name) => name !== 'app.log' && !name.endsWith('.txt'));
+            const history = (await readdir(directory)).filter((name) => name !== 'app.log' && !name.endsWith('.txt'));
 
-                expect(history).toHaveLength(2);
-                const texts = [await readFile(path, 'utf8')];
-                for (const name of history) {
-                    const content = await readFile(join(directory, name));
-                    texts.push(compress === false ? content.toString('utf8') : gunzipSync(content).toString('utf8'));
+            expect(history).toHaveLength(2);
+            const texts = [await readFile(path, 'utf8')];
+            for (const name of history) {
+                const content = await readFile(join(directory, name));
+                texts.push(compress === false ? content.toString('utf8') : gunzipSync(content).toString('utf8'));
 
-                    expect(name.endsWith('.gz')).toBe(compress !== false);
-                    expect(texts.at(-1)).toMatch(/^(?:\d{3} x{100}\n)+$/);
-                }
+                expect(name.endsWith('.gz')).toBe(compress !== false);
+                expect(texts.at(-1)).toMatch(/^(?:\d{3} x{100}\n)+$/);
+            }
 
-                expect(texts.join('')).toContain(`039 ${'x'.repeat(100)}\n`);
-            },
-        );
+            expect(texts.join('')).toContain(`039 ${'x'.repeat(100)}\n`);
+        });
 
         it('should not be affected by caller mutation of the rotate object after the factory is called', async ({ expect }) => {
             const rotate = {
@@ -1018,7 +1014,7 @@ describe('createNodeLogger', () => {
                 },
             });
 
-            const onError = vi.fn();
+            const onError = vi.fn<OnError>();
             const logger = await createLoggerWithRotationStream(stream, { onError });
             const warning = new Error('cleanup failed');
             stream.emit('warning', warning);
@@ -1097,22 +1093,19 @@ describe('createNodeLogger', () => {
                 'fatal',
                 'stderr',
             ],
-        ])(
-            'should write %s to %s with a trailing newline',
-            async ([method, stream], { expect }) => {
-                const streams = mockStreams();
-                const logger = await createTrackedLogger({
-                    icons: false,
-                    level: 'trace',
-                    timestamp: false,
-                });
+        ])('should write %s to %s with a trailing newline', async ([method, stream], { expect }) => {
+            const streams = mockStreams();
+            const logger = await createTrackedLogger({
+                icons: false,
+                level: 'trace',
+                timestamp: false,
+            });
 
-                await logger[method]('hello');
+            await logger[method]('hello');
 
-                expect(streams[stream === 'stdout' ? 'stderr' : 'stdout']).not.toHaveBeenCalled();
-                expect(writtenText(streams[stream])).toBe('hello\n');
-            },
-        );
+            expect(streams[stream === 'stdout' ? 'stderr' : 'stdout']).not.toHaveBeenCalled();
+            expect(writtenText(streams[stream])).toBe('hello\n');
+        });
 
         it('should render the same text to console and file apart from ANSI', async ({ expect }) => {
             useFakeClock(new Date(2026, 0, 5, 3, 4, 5, 6));
@@ -1141,7 +1134,7 @@ describe('createNodeLogger', () => {
         it('should report a console diagnostic and still resolve when a console write fails', async ({ expect }) => {
             const failure = new Error('stdout broke');
             mockStreams((callback) => callback?.(failure));
-            const onError = vi.fn();
+            const onError = vi.fn<OnError>();
             const logger = await createTrackedLogger({ onError });
 
             await expect(logger.info('x')).resolves.toBeUndefined();
@@ -1158,7 +1151,7 @@ describe('createNodeLogger', () => {
                 throw new Error('sync failure');
             });
 
-            const onError = vi.fn();
+            const onError = vi.fn<OnError>();
             const logger = await createTrackedLogger({ onError });
 
             await expect(logger.info('x')).resolves.toBeUndefined();
@@ -1169,7 +1162,7 @@ describe('createNodeLogger', () => {
         it('should settle pending console writes with a diagnostic when the stream emits an error', async ({ expect }) => {
             const failure = new Error('stream error');
             mockStreams(() => {});
-            const onError = vi.fn();
+            const onError = vi.fn<OnError>();
             const logger = await createTrackedLogger({ onError });
 
             const pending = logger.info('x');
@@ -1230,7 +1223,7 @@ describe('createNodeLogger', () => {
             const withoutHandler = await createTrackedLogger({ console: false });
             const withHandler = await createTrackedLogger({
                 console: false,
-                onError: vi.fn(),
+                onError: vi.fn<OnError>(),
             });
 
             await Promise.all([

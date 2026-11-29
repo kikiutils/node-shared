@@ -1,4 +1,4 @@
-import { setTimeout as sleep } from 'node:timers/promises';
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import {
     inspect,
     stripVTControlCharacters,
@@ -30,8 +30,12 @@ import type {
     LoggerDiagnostic,
     LoggerLevel,
     LoggerMethod,
+    LoggerOptions,
 } from '../../src/logger/types';
 import { useFakeClock } from '../_helpers/logger';
+
+type Fallback = NonNullable<Parameters<typeof createDiagnosticReporter>[1]>;
+type OnError = NonNullable<LoggerOptions['onError']>;
 
 const allMethods: LoggerMethod[] = [
     'trace',
@@ -57,7 +61,8 @@ async function collectEmittedMethods(logger: Record<LoggerMethod, (...args: unkn
 }
 
 /**
- * `unhandledRejection` fires after the microtask queue drains, so observation continues for ~20 ms after the callback.
+ * `unhandledRejection` fires after the microtask queue drains, so observation continues for one event-loop turn after
+ * the callback.
  */
 async function collectUnhandledRejections(callback: () => Promise<void> | void) {
     const rejections: unknown[] = [];
@@ -65,7 +70,7 @@ async function collectUnhandledRejections(callback: () => Promise<void> | void) 
     process.on('unhandledRejection', listener);
     try {
         await callback();
-        await sleep(20);
+        await nextTurn();
     } finally {
         process.off('unhandledRejection', listener);
     }
@@ -119,28 +124,25 @@ describe('createLogger', () => {
         it.for([
             undefined,
             '',
-        ])(
-            'should emit info and above without a diagnostic when LOG_LEVEL is %j',
-            async (value, { expect }) => {
-                vi.stubEnv('LOG_LEVEL', value);
-                const onError = vi.fn();
-                const logger = createLogger({
-                    icons: false,
-                    onError,
-                    timestamp: false,
-                });
+        ])('should emit info and above without a diagnostic when LOG_LEVEL is %j', async (value, { expect }) => {
+            vi.stubEnv('LOG_LEVEL', value);
+            const onError = vi.fn<OnError>();
+            const logger = createLogger({
+                icons: false,
+                onError,
+                timestamp: false,
+            });
 
-                await expect(collectEmittedMethods(logger)).resolves.toEqual([
-                    'info',
-                    'success',
-                    'warn',
-                    'error',
-                    'fatal',
-                ]);
+            await expect(collectEmittedMethods(logger)).resolves.toEqual([
+                'info',
+                'success',
+                'warn',
+                'error',
+                'fatal',
+            ]);
 
-                expect(onError).not.toHaveBeenCalled();
-            },
-        );
+            expect(onError).not.toHaveBeenCalled();
+        });
 
         it.for<[LoggerLevel, LoggerMethod[]]>([
             [
@@ -184,44 +186,38 @@ describe('createLogger', () => {
                 'silent',
                 [],
             ],
-        ])(
-            'should emit the methods enabled by the %s threshold',
-            async ([level, expected], { expect }) => {
-                const logger = createLogger({
-                    icons: false,
-                    level,
-                    timestamp: false,
-                });
+        ])('should emit the methods enabled by the %s threshold', async ([level, expected], { expect }) => {
+            const logger = createLogger({
+                icons: false,
+                level,
+                timestamp: false,
+            });
 
-                await expect(collectEmittedMethods(logger)).resolves.toEqual(expected);
-                for (const method of allMethods) expect(logger.isLevelEnabled(method)).toBe(expected.includes(method));
-            },
-        );
+            await expect(collectEmittedMethods(logger)).resolves.toEqual(expected);
+            for (const method of allMethods) expect(logger.isLevelEnabled(method)).toBe(expected.includes(method));
+        });
 
         it.for([
             'warn',
             ' WARN ',
             'Warn\n',
-        ])(
-            'should read LOG_LEVEL %j with whitespace and case normalization',
-            async (value, { expect }) => {
-                vi.stubEnv('LOG_LEVEL', value);
-                const onError = vi.fn();
-                const logger = createLogger({
-                    icons: false,
-                    onError,
-                    timestamp: false,
-                });
+        ])('should read LOG_LEVEL %j with whitespace and case normalization', async (value, { expect }) => {
+            vi.stubEnv('LOG_LEVEL', value);
+            const onError = vi.fn<OnError>();
+            const logger = createLogger({
+                icons: false,
+                onError,
+                timestamp: false,
+            });
 
-                await expect(collectEmittedMethods(logger)).resolves.toEqual([
-                    'warn',
-                    'error',
-                    'fatal',
-                ]);
+            await expect(collectEmittedMethods(logger)).resolves.toEqual([
+                'warn',
+                'error',
+                'fatal',
+            ]);
 
-                expect(onError).not.toHaveBeenCalled();
-            },
-        );
+            expect(onError).not.toHaveBeenCalled();
+        });
 
         it('should read LOG_LEVEL again on every call', async ({ expect }) => {
             vi.stubEnv('LOG_LEVEL', 'error');
@@ -253,28 +249,25 @@ describe('createLogger', () => {
             'verbose',
             'success',
             'env',
-        ])(
-            'should fall back to info and report one invalid-level diagnostic for LOG_LEVEL %j',
-            async (value, { expect }) => {
-                vi.stubEnv('LOG_LEVEL', value);
-                mockConsole();
-                const onError = vi.fn();
-                const logger = createLogger({
-                    icons: false,
-                    onError,
-                    timestamp: false,
-                });
+        ])('should fall back to info and report one invalid-level diagnostic for LOG_LEVEL %j', async (value, { expect }) => {
+            vi.stubEnv('LOG_LEVEL', value);
+            mockConsole();
+            const onError = vi.fn<OnError>();
+            const logger = createLogger({
+                icons: false,
+                onError,
+                timestamp: false,
+            });
 
-                await logger.info('one');
-                await logger.debug('two');
-                await logger.warn('three');
+            await logger.info('one');
+            await logger.debug('two');
+            await logger.warn('three');
 
-                expect(logger.isLevelEnabled('info')).toBe(true);
-                expect(logger.isLevelEnabled('debug')).toBe(false);
-                expect(onError).toHaveBeenCalledTimes(1);
-                expect(onError).toHaveBeenCalledWith(expect.objectContaining({ type: 'invalid-level' }));
-            },
-        );
+            expect(logger.isLevelEnabled('info')).toBe(true);
+            expect(logger.isLevelEnabled('debug')).toBe(false);
+            expect(onError).toHaveBeenCalledTimes(1);
+            expect(onError).toHaveBeenCalledWith(expect.objectContaining({ type: 'invalid-level' }));
+        });
 
         it('should write the invalid-level diagnostic to the current console.error only when there is no onError', ({ expect }) => {
             vi.stubEnv('LOG_LEVEL', 'verbose');
@@ -287,14 +280,14 @@ describe('createLogger', () => {
             expect(spies.error).toHaveBeenCalledWith('[logger] Invalid LOG_LEVEL; using info.');
 
             spies.error.mockClear();
-            createLogger({ onError: vi.fn() }).isLevelEnabled('info');
+            createLogger({ onError: vi.fn<OnError>() }).isLevelEnabled('info');
 
             expect(spies.error).not.toHaveBeenCalled();
         });
 
         it('should prefer the level option over LOG_LEVEL without reading an invalid LOG_LEVEL', async ({ expect }) => {
             vi.stubEnv('LOG_LEVEL', 'nonsense');
-            const onError = vi.fn();
+            const onError = vi.fn<OnError>();
             const logger = createLogger({
                 level: 'debug',
                 onError,
@@ -347,16 +340,13 @@ describe('createLogger', () => {
             '',
             null,
             1,
-        ])(
-            'should throw TypeError for the invalid level %j',
-            (level, { expect }) => {
-                const logger = createLogger();
+        ])('should throw TypeError for the invalid level %j', (level, { expect }) => {
+            const logger = createLogger();
 
-                expect(() => createLogger({ level: level as never })).toThrow(TypeError);
-                expect(() => logger.setLevel(level as never)).toThrow(TypeError);
-                expect(() => logger.isLevelEnabled(level as never)).toThrow(TypeError);
-            },
-        );
+            expect(() => createLogger({ level: level as never })).toThrow(TypeError);
+            expect(() => logger.setLevel(level as never)).toThrow(TypeError);
+            expect(() => logger.isLevelEnabled(level as never)).toThrow(TypeError);
+        });
 
         it('should reject success as a threshold in the factory and setLevel', ({ expect }) => {
             const logger = createLogger();
@@ -411,31 +401,28 @@ describe('createLogger', () => {
                 'error',
                 '✖',
             ],
-        ])(
-            'should write %s through console.%s with its icon',
-            async (
-                [
-                    method,
-                    consoleMethod,
-                    icon,
-                ],
-                { expect },
-            ) => {
-                const spies = mockConsole();
-                const logger = createLogger({
-                    level: 'trace',
-                    timestamp: false,
-                });
+        ])('should write %s through console.%s with its icon', async (
+            [
+                method,
+                consoleMethod,
+                icon,
+            ],
+            { expect },
+        ) => {
+            const spies = mockConsole();
+            const logger = createLogger({
+                level: 'trace',
+                timestamp: false,
+            });
 
-                await logger[method]('hello', 42);
+            await logger[method]('hello', 42);
 
-                for (const [name, spy] of objectEntries(spies)) {
-                    expect(spy).toHaveBeenCalledTimes(name === consoleMethod ? 1 : 0);
-                }
+            for (const [name, spy] of objectEntries(spies)) {
+                expect(spy).toHaveBeenCalledTimes(name === consoleMethod ? 1 : 0);
+            }
 
-                expect(renderCall(spies[consoleMethod].mock.calls[0]!)).toBe(`${icon} hello 42`);
-            },
-        );
+            expect(renderCall(spies[consoleMethod].mock.calls[0]!)).toBe(`${icon} hello 42`);
+        });
     });
 
     describe('presentation', () => {
@@ -496,15 +483,12 @@ describe('createLogger', () => {
             { timestamp: null },
             { prefix: 1 },
             { suffix: {} },
-        ])(
-            'should throw TypeError for the invalid presentation %j',
-            (options, { expect }) => {
-                const logger = createLogger({ prefix: 'kept' });
+        ])('should throw TypeError for the invalid presentation %j', (options, { expect }) => {
+            const logger = createLogger({ prefix: 'kept' });
 
-                expect(() => createLogger(options as never)).toThrow(TypeError);
-                expect(() => logger.configure(options as never)).toThrow(TypeError);
-            },
-        );
+            expect(() => createLogger(options as never)).toThrow(TypeError);
+            expect(() => logger.configure(options as never)).toThrow(TypeError);
+        });
 
         it('should leave presentation unchanged when configure() throws', async ({ expect }) => {
             const spies = mockConsole();
@@ -527,12 +511,9 @@ describe('createLogger', () => {
         it.for([
             {},
             null,
-        ])(
-            'should throw TypeError when onError is %j',
-            (onError, { expect }) => {
-                expect(() => createLogger({ onError: onError as never })).toThrow(TypeError);
-            },
-        );
+        ])('should throw TypeError when onError is %j', (onError, { expect }) => {
+            expect(() => createLogger({ onError: onError as never })).toThrow(TypeError);
+        });
     });
 
     describe('failure containment', () => {
@@ -543,7 +524,7 @@ describe('createLogger', () => {
                 throw failure;
             });
 
-            const onError = vi.fn();
+            const onError = vi.fn<OnError>();
             const logger = createLogger({ onError });
 
             await expect(logger.info('m')).resolves.toBeUndefined();
@@ -566,7 +547,7 @@ describe('createLogger', () => {
 
             spies.info.mockImplementation(failure);
             spies.warn.mockImplementation(failure);
-            const onError = vi.fn();
+            const onError = vi.fn<OnError>();
             const logger = createLogger({ onError });
             onError.mockImplementation(() => {
                 void logger.warn('diagnostic');
@@ -591,8 +572,8 @@ describe('createLogger', () => {
 
         it('should contain rejecting promises from another realm returned by console and onError', async ({ expect }) => {
             const spies = mockConsole();
-            spies.info.mockImplementation((() => runInNewContext('Promise.reject(new Error("console"))')) as never);
-            const onError = vi.fn(() => runInNewContext('Promise.reject(new Error("handler"))'));
+            spies.info.mockImplementation(((): unknown => runInNewContext('Promise.reject(new Error("console"))')) as never);
+            const onError = vi.fn((_event: Readonly<LoggerDiagnostic>): unknown => runInNewContext('Promise.reject(new Error("handler"))'));
             const logger = createLogger({ onError });
 
             const rejections = await collectUnhandledRejections(async () => {
@@ -601,11 +582,11 @@ describe('createLogger', () => {
 
             expect(rejections).toEqual([]);
             expect(onError).toHaveBeenCalledTimes(1);
-            expect(onError).toHaveBeenCalledWith(expect.objectContaining({
-                error: expect.objectContaining({ message: 'console' }),
+            expect(onError.mock.calls[0]![0]).toMatchObject({
+                error: { message: 'console' },
                 message: 'Console output failed.',
                 type: 'console',
-            }));
+            });
         });
 
         it('should raise no unhandled rejection when the fallback console is an async function that rejects', async ({ expect }) => {
@@ -680,7 +661,7 @@ describe('createDiagnosticReporter', () => {
 
     it('should append the error detail to the fallback message', ({ expect }) => {
         useFakeClock(0);
-        const fallback = vi.fn();
+        const fallback = vi.fn<Fallback>();
         const report = createDiagnosticReporter(undefined, fallback);
 
         report({
@@ -702,8 +683,8 @@ describe('createDiagnosticReporter', () => {
 
     it('should suppress same-type diagnostics within one second and carry suppressedCount afterwards', ({ expect }) => {
         useFakeClock(0);
-        const onError = vi.fn();
-        const fallback = vi.fn();
+        const onError = vi.fn<OnError>();
+        const fallback = vi.fn<Fallback>();
         const reportToCallback = createDiagnosticReporter(onError);
         const reportToFallback = createDiagnosticReporter(undefined, fallback);
 
@@ -744,7 +725,7 @@ describe('createDiagnosticReporter', () => {
 
     it('should measure the rate-limit window on the monotonic clock, not the system clock', ({ expect }) => {
         useFakeClock(new Date(2026, 0, 5, 12));
-        const onError = vi.fn();
+        const onError = vi.fn<OnError>();
         const report = createDiagnosticReporter(onError);
 
         report(createEvent());
@@ -786,20 +767,17 @@ describe('createDiagnosticReporter', () => {
             'fallback',
             (sink) => createDiagnosticReporter(undefined, sink),
         ],
-    ])(
-        'should contain a throwing %s and keep reporting later events',
-        ([, create], { expect }) => {
-            const sink = vi.fn((): never => {
-                throw new Error('sink broke');
-            });
+    ])('should contain a throwing %s and keep reporting later events', ([, create], { expect }) => {
+        const sink = vi.fn((): never => {
+            throw new Error('sink broke');
+        });
 
-            const report = create(sink);
+        const report = create(sink);
 
-            expect(() => report(createEvent('console'))).not.toThrow();
-            expect(() => report(createEvent('file'))).not.toThrow();
-            expect(sink).toHaveBeenCalledTimes(2);
-        },
-    );
+        expect(() => report(createEvent('console'))).not.toThrow();
+        expect(() => report(createEvent('file'))).not.toThrow();
+        expect(sink).toHaveBeenCalledTimes(2);
+    });
 });
 
 describe('formatLoggerTime', () => {
@@ -857,18 +835,15 @@ describe('supportsLoggerColor', () => {
             'false',
             false,
         ],
-    ] as const)(
-        'should resolve FORCE_COLOR=%j to %j regardless of TTY, NO_COLOR, and TERM',
-        ([value, expected], { expect }) => {
-            clearColorEnvironment();
-            vi.stubEnv('FORCE_COLOR', value);
-            vi.stubEnv('NO_COLOR', '1');
-            vi.stubEnv('TERM', 'dumb');
+    ] as const)('should resolve FORCE_COLOR=%j to %j regardless of TTY, NO_COLOR, and TERM', ([value, expected], { expect }) => {
+        clearColorEnvironment();
+        vi.stubEnv('FORCE_COLOR', value);
+        vi.stubEnv('NO_COLOR', '1');
+        vi.stubEnv('TERM', 'dumb');
 
-            expect(supportsLoggerColor({ isTTY: false })).toBe(expected);
-            expect(supportsLoggerColor({ isTTY: true })).toBe(expected);
-        },
-    );
+        expect(supportsLoggerColor({ isTTY: false })).toBe(expected);
+        expect(supportsLoggerColor({ isTTY: true })).toBe(expected);
+    });
 
     it('should enable colors for a TTY in a clean environment', ({ expect }) => {
         clearColorEnvironment();
@@ -891,15 +866,12 @@ describe('supportsLoggerColor', () => {
             'TERM',
             'dumb',
         ],
-    ])(
-        'should disable colors for a TTY when %s=%s',
-        ([name, value], { expect }) => {
-            clearColorEnvironment();
-            vi.stubEnv(name!, value);
+    ])('should disable colors for a TTY when %s=%s', ([name, value], { expect }) => {
+        clearColorEnvironment();
+        vi.stubEnv(name!, value);
 
-            expect(supportsLoggerColor({ isTTY: true })).toBe(false);
-        },
-    );
+        expect(supportsLoggerColor({ isTTY: true })).toBe(false);
+    });
 });
 
 describe('formatLoggerConsoleArgs', () => {
@@ -980,36 +952,33 @@ describe('formatLoggerConsoleArgs', () => {
                     versions: { node: '26' },
                 },
             ],
-        ])(
-            'should decorate presentation with CSS arguments %s',
-            ([, processStub], { expect }) => {
-                vi.stubGlobal('process', processStub);
-                const value = { a: 1 };
+        ])('should decorate presentation with CSS arguments %s', ([, processStub], { expect }) => {
+            vi.stubGlobal('process', processStub);
+            const value = { a: 1 };
 
-                expect(formatLoggerConsoleArgs(createRecord({
-                    args: [
-                        'message',
-                        value,
-                    ],
-                    icons: true,
-                    prefix: 'pre',
-                    suffix: 'suf',
-                    timestamp: true,
-                    type: 'success',
-                }))).toEqual([
-                    '%c✔%c %c[2026-01-05 03:04:05.006]%c %cpre%c message %o %csuf%c',
-                    'color: #16a34a',
-                    '',
-                    'color: #808080',
-                    '',
-                    'color: #0891b2',
-                    '',
+            expect(formatLoggerConsoleArgs(createRecord({
+                args: [
+                    'message',
                     value,
-                    'color: #0891b2',
-                    '',
-                ]);
-            },
-        );
+                ],
+                icons: true,
+                prefix: 'pre',
+                suffix: 'suf',
+                timestamp: true,
+                type: 'success',
+            }))).toEqual([
+                '%c✔%c %c[2026-01-05 03:04:05.006]%c %cpre%c message %o %csuf%c',
+                'color: #16a34a',
+                '',
+                'color: #808080',
+                '',
+                'color: #0891b2',
+                '',
+                value,
+                'color: #0891b2',
+                '',
+            ]);
+        });
 
         it('should choose the branch per stream when only stdout exists', ({ expect }) => {
             vi.stubGlobal(
