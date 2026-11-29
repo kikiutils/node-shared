@@ -1,5 +1,40 @@
 # Changelog
 
+## v24.0.0
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v23.0.2...v24.0.0)
+
+### 🚀 Enhancements
+
+- ⚠️  Make EnhancedDate arithmetic and boundary methods immutable ([2ba1caf](https://github.com/kikiutils/node-shared/commit/2ba1caf))
+- ⚠️  Make PrecisionNumber arithmetic immutable ([3ac8e55](https://github.com/kikiutils/node-shared/commit/3ac8e55))
+- ⚠️  Align PrecisionNumber method names with big.js and add cmp, divToInt, toNearest, sum ([821b8ec](https://github.com/kikiutils/node-shared/commit/821b8ec))
+
+### 💅 Refactors
+
+- Tidy PrecisionNumber and EnhancedDate docs and tests ([737755f](https://github.com/kikiutils/node-shared/commit/737755f))
+
+### 🏡 Chore
+
+- Update package description ([c2a7a5b](https://github.com/kikiutils/node-shared/commit/c2a7a5b))
+- Refine package keywords ([e39e77e](https://github.com/kikiutils/node-shared/commit/e39e77e))
+- Upgrade deps ([4d62647](https://github.com/kikiutils/node-shared/commit/4d62647))
+
+### ✅ Tests
+
+- Restore spies and unstub envs and globals between tests ([f9b38cc](https://github.com/kikiutils/node-shared/commit/f9b38cc))
+- Drop manual mock, env, and global cleanup covered by vitest config ([cf63e41](https://github.com/kikiutils/node-shared/commit/cf63e41))
+
+#### ⚠️ Breaking Changes
+
+- ⚠️  Make EnhancedDate arithmetic and boundary methods immutable ([2ba1caf](https://github.com/kikiutils/node-shared/commit/2ba1caf))
+- ⚠️  Make PrecisionNumber arithmetic immutable ([3ac8e55](https://github.com/kikiutils/node-shared/commit/3ac8e55))
+- ⚠️  Align PrecisionNumber method names with big.js and add cmp, divToInt, toNearest, sum ([821b8ec](https://github.com/kikiutils/node-shared/commit/821b8ec))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v23.0.2
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v23.0.1...v23.0.2)
