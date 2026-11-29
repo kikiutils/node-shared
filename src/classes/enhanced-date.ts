@@ -6,8 +6,8 @@ import * as dateFns from 'date-fns';
  * hour through millisecond arithmetic, and month and year arithmetic that clamps to the destination month's last day
  * while native setters still overflow. `differenceIn*` methods return this date minus the other date.
  *
- * In Vue state, replace the value with a `to`-prefixed result: mutating a Date's internal timestamp does not trigger
- * reactive updates.
+ * Arithmetic and `startOf*` / `endOf*` methods always return a new `EnhancedDate` and leave this date unchanged. Native
+ * setters such as `setDate()` and `setTime()` still mutate in place.
  */
 export class EnhancedDate extends Date {
     static endOfToday(options?: dateFns.EndOfTodayOptions) {
@@ -63,41 +63,36 @@ export class EnhancedDate extends Date {
         return new EnhancedDate(dateFns.startOfYesterday(options));
     }
 
-    #set(date: Date) {
-        this.setTime(date.getTime());
-        return this;
-    }
-
     addDays(amount: number, options?: dateFns.AddDaysOptions) {
-        return this.#set(dateFns.addDays(this, amount, options));
+        return new EnhancedDate(dateFns.addDays(this, amount, options));
     }
 
     addHours(amount: number, options?: dateFns.AddHoursOptions) {
-        return this.#set(dateFns.addHours(this, amount, options));
+        return new EnhancedDate(dateFns.addHours(this, amount, options));
     }
 
     addMilliseconds(amount: number, options?: dateFns.AddMillisecondsOptions) {
-        return this.#set(dateFns.addMilliseconds(this, amount, options));
+        return new EnhancedDate(dateFns.addMilliseconds(this, amount, options));
     }
 
     addMinutes(amount: number, options?: dateFns.AddMinutesOptions) {
-        return this.#set(dateFns.addMinutes(this, amount, options));
+        return new EnhancedDate(dateFns.addMinutes(this, amount, options));
     }
 
     addMonths(amount: number, options?: dateFns.AddMonthsOptions) {
-        return this.#set(dateFns.addMonths(this, amount, options));
+        return new EnhancedDate(dateFns.addMonths(this, amount, options));
     }
 
     addSeconds(amount: number, options?: dateFns.AddSecondsOptions) {
-        return this.#set(dateFns.addSeconds(this, amount, options));
+        return new EnhancedDate(dateFns.addSeconds(this, amount, options));
     }
 
     addWeeks(amount: number, options?: dateFns.AddWeeksOptions) {
-        return this.#set(dateFns.addWeeks(this, amount, options));
+        return new EnhancedDate(dateFns.addWeeks(this, amount, options));
     }
 
     addYears(amount: number, options?: dateFns.AddYearsOptions) {
-        return this.#set(dateFns.addYears(this, amount, options));
+        return new EnhancedDate(dateFns.addYears(this, amount, options));
     }
 
     clone() {
@@ -123,19 +118,19 @@ export class EnhancedDate extends Date {
     }
 
     endOfDay(options?: dateFns.EndOfDayOptions) {
-        return this.#set(dateFns.endOfDay(this, options));
+        return new EnhancedDate(dateFns.endOfDay(this, options));
     }
 
     endOfMinute(options?: dateFns.EndOfMinuteOptions) {
-        return this.#set(dateFns.endOfMinute(this, options));
+        return new EnhancedDate(dateFns.endOfMinute(this, options));
     }
 
     endOfMonth(options?: dateFns.EndOfMonthOptions) {
-        return this.#set(dateFns.endOfMonth(this, options));
+        return new EnhancedDate(dateFns.endOfMonth(this, options));
     }
 
     endOfWeek(options?: dateFns.EndOfWeekOptions) {
-        return this.#set(dateFns.endOfWeek(this, options));
+        return new EnhancedDate(dateFns.endOfWeek(this, options));
     }
 
     format(pattern: string = 'yyyy-MM-dd HH:mm:ss', options?: dateFns.FormatOptions) {
@@ -187,150 +182,54 @@ export class EnhancedDate extends Date {
     }
 
     startOfDay(options?: dateFns.StartOfDayOptions) {
-        return this.#set(dateFns.startOfDay(this, options));
+        return new EnhancedDate(dateFns.startOfDay(this, options));
     }
 
     startOfMinute(options?: dateFns.StartOfMinuteOptions) {
-        return this.#set(dateFns.startOfMinute(this, options));
+        return new EnhancedDate(dateFns.startOfMinute(this, options));
     }
 
     startOfMonth(options?: dateFns.StartOfMonthOptions<Date>) {
-        return this.#set(dateFns.startOfMonth(this, options));
+        return new EnhancedDate(dateFns.startOfMonth(this, options));
     }
 
     startOfWeek(options?: dateFns.StartOfWeekOptions) {
-        return this.#set(dateFns.startOfWeek(this, options));
+        return new EnhancedDate(dateFns.startOfWeek(this, options));
     }
 
     subDays(amount: number, options?: dateFns.SubDaysOptions) {
-        return this.#set(dateFns.subDays(this, amount, options));
+        return new EnhancedDate(dateFns.subDays(this, amount, options));
     }
 
     subHours(amount: number, options?: dateFns.SubHoursOptions) {
-        return this.#set(dateFns.subHours(this, amount, options));
+        return new EnhancedDate(dateFns.subHours(this, amount, options));
     }
 
     subMilliseconds(amount: number, options?: dateFns.SubMillisecondsOptions) {
-        return this.#set(dateFns.subMilliseconds(this, amount, options));
+        return new EnhancedDate(dateFns.subMilliseconds(this, amount, options));
     }
 
     subMinutes(amount: number, options?: dateFns.SubMinutesOptions) {
-        return this.#set(dateFns.subMinutes(this, amount, options));
+        return new EnhancedDate(dateFns.subMinutes(this, amount, options));
     }
 
     subMonths(amount: number, options?: dateFns.SubMonthsOptions) {
-        return this.#set(dateFns.subMonths(this, amount, options));
+        return new EnhancedDate(dateFns.subMonths(this, amount, options));
     }
 
     subSeconds(amount: number, options?: dateFns.SubSecondsOptions) {
-        return this.#set(dateFns.subSeconds(this, amount, options));
+        return new EnhancedDate(dateFns.subSeconds(this, amount, options));
     }
 
     subWeeks(amount: number, options?: dateFns.SubWeeksOptions) {
-        return this.#set(dateFns.subWeeks(this, amount, options));
+        return new EnhancedDate(dateFns.subWeeks(this, amount, options));
     }
 
     subYears(amount: number, options?: dateFns.SubYearsOptions) {
-        return this.#set(dateFns.subYears(this, amount, options));
-    }
-
-    toAddDays(amount: number, options?: dateFns.AddDaysOptions) {
-        return this.clone().addDays(amount, options);
-    }
-
-    toAddHours(amount: number, options?: dateFns.AddHoursOptions) {
-        return this.clone().addHours(amount, options);
-    }
-
-    toAddMilliseconds(amount: number, options?: dateFns.AddMillisecondsOptions) {
-        return this.clone().addMilliseconds(amount, options);
-    }
-
-    toAddMinutes(amount: number, options?: dateFns.AddMinutesOptions) {
-        return this.clone().addMinutes(amount, options);
-    }
-
-    toAddMonths(amount: number, options?: dateFns.AddMonthsOptions) {
-        return this.clone().addMonths(amount, options);
-    }
-
-    toAddSeconds(amount: number, options?: dateFns.AddSecondsOptions) {
-        return this.clone().addSeconds(amount, options);
-    }
-
-    toAddWeeks(amount: number, options?: dateFns.AddWeeksOptions) {
-        return this.clone().addWeeks(amount, options);
-    }
-
-    toAddYears(amount: number, options?: dateFns.AddYearsOptions) {
-        return this.clone().addYears(amount, options);
+        return new EnhancedDate(dateFns.subYears(this, amount, options));
     }
 
     toDate() {
         return new Date(this.getTime());
-    }
-
-    toEndOfDay(options?: dateFns.EndOfDayOptions) {
-        return this.clone().endOfDay(options);
-    }
-
-    toEndOfMinute(options?: dateFns.EndOfMinuteOptions) {
-        return this.clone().endOfMinute(options);
-    }
-
-    toEndOfMonth(options?: dateFns.EndOfMonthOptions) {
-        return this.clone().endOfMonth(options);
-    }
-
-    toEndOfWeek(options?: dateFns.EndOfWeekOptions) {
-        return this.clone().endOfWeek(options);
-    }
-
-    toStartOfDay(options?: dateFns.StartOfDayOptions) {
-        return this.clone().startOfDay(options);
-    }
-
-    toStartOfMinute(options?: dateFns.StartOfMinuteOptions) {
-        return this.clone().startOfMinute(options);
-    }
-
-    toStartOfMonth(options?: dateFns.StartOfMonthOptions<Date>) {
-        return this.clone().startOfMonth(options);
-    }
-
-    toStartOfWeek(options?: dateFns.StartOfWeekOptions) {
-        return this.clone().startOfWeek(options);
-    }
-
-    toSubDays(amount: number, options?: dateFns.SubDaysOptions) {
-        return this.clone().subDays(amount, options);
-    }
-
-    toSubHours(amount: number, options?: dateFns.SubHoursOptions) {
-        return this.clone().subHours(amount, options);
-    }
-
-    toSubMilliseconds(amount: number, options?: dateFns.SubMillisecondsOptions) {
-        return this.clone().subMilliseconds(amount, options);
-    }
-
-    toSubMinutes(amount: number, options?: dateFns.SubMinutesOptions) {
-        return this.clone().subMinutes(amount, options);
-    }
-
-    toSubMonths(amount: number, options?: dateFns.SubMonthsOptions) {
-        return this.clone().subMonths(amount, options);
-    }
-
-    toSubSeconds(amount: number, options?: dateFns.SubSecondsOptions) {
-        return this.clone().subSeconds(amount, options);
-    }
-
-    toSubWeeks(amount: number, options?: dateFns.SubWeeksOptions) {
-        return this.clone().subWeeks(amount, options);
-    }
-
-    toSubYears(amount: number, options?: dateFns.SubYearsOptions) {
-        return this.clone().subYears(amount, options);
     }
 }

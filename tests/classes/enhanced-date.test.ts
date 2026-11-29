@@ -1,3 +1,4 @@
+import * as dateFns from 'date-fns';
 import { fr } from 'date-fns/locale';
 import {
     afterEach,
@@ -11,8 +12,8 @@ import { EnhancedDate } from '../../src/classes/enhanced-date';
 const baseDate = new Date(2024, 1, 14, 13, 45, 30, 123);
 
 describe('class EnhancedDate', () => {
-    describe('mutable and to-prefixed operations', () => {
-        // Every method only forwards to date-fns, so a representative set covers the mutate versus copy contract.
+    describe('immutable operations', () => {
+        // Every method only forwards to date-fns, so a representative set covers the copy contract.
         it.for([
             {
                 args: [3],
@@ -63,7 +64,7 @@ describe('class EnhancedDate', () => {
                 method: 'startOfWeek',
             },
         ] as const)(
-            'should mutate and return this in $method but return a new date from its to-prefixed counterpart',
+            'should return a new date from $method that matches date-fns and leaves the original unchanged',
             (
                 {
                     args,
@@ -73,19 +74,17 @@ describe('class EnhancedDate', () => {
                 },
                 { expect },
             ) => {
-                type Operation = (...values: readonly unknown[]) => EnhancedDate;
+                type Operation = (date: Date, ...values: readonly unknown[]) => Date;
 
                 const date = new EnhancedDate(from);
                 const originalTime = date.getTime();
-                const immutable = `to${method.charAt(0).toUpperCase()}${method.slice(1)}` as `to${Capitalize<typeof method>}`;
-                const result = (date[immutable] as Operation)(...args);
+                const result = (date[method] as (...values: readonly unknown[]) => EnhancedDate)(...args);
 
                 expect(result).toBeInstanceOf(EnhancedDate);
                 expect(result).not.toBe(date);
                 expect(result.getTime()).toBe(expected.getTime());
+                expect(result.getTime()).toBe((dateFns[method] as Operation)(from, ...args).getTime());
                 expect(date.getTime()).toBe(originalTime);
-                expect((date[method] as Operation)(...args)).toBe(date);
-                expect(date.getTime()).toBe(expected.getTime());
             },
         );
 
@@ -106,9 +105,14 @@ describe('class EnhancedDate', () => {
                 skip(input.getTimezoneOffset() === next.getTimezoneOffset(), 'The time zone has no transition on these dates');
 
                 const date = new EnhancedDate(input);
+                const nextDay = date.addDays(1);
+                const elapsedDay = date.addHours(24);
 
-                expect(date.toAddDays(1).getTime()).toBe(next.getTime());
-                expect(date.toAddHours(24).getTime()).toBe(input.getTime() + 86_400_000);
+                expect(nextDay.getTime()).toBe(next.getTime());
+                expect(nextDay.getTime()).toBe(dateFns.addDays(input, 1).getTime());
+                expect(elapsedDay.getTime()).toBe(input.getTime() + 86_400_000);
+                expect(elapsedDay.getTime()).toBe(dateFns.addHours(input, 24).getTime());
+                expect(date.getTime()).toBe(input.getTime());
             },
         );
 
@@ -118,12 +122,12 @@ describe('class EnhancedDate', () => {
             const halfDay = 12 * 3_600_000;
             const shiftByHalfDay = (value: Date | number | string) => new Date(new Date(value).getTime() + halfDay);
 
-            expect(date.toStartOfWeek({ weekStartsOn: 1 }).getTime()).toBe(new Date(2026, 0, 5).getTime());
-            expect(date.toEndOfWeek({ weekStartsOn: 1 }).getTime())
+            expect(date.startOfWeek({ weekStartsOn: 1 }).getTime()).toBe(new Date(2026, 0, 5).getTime());
+            expect(date.endOfWeek({ weekStartsOn: 1 }).getTime())
                 .toBe(new Date(2026, 0, 11, 23, 59, 59, 999).getTime());
 
-            expect(evening.toStartOfDay().getDate()).toBe(15);
-            expect(evening.toStartOfDay({ in: shiftByHalfDay }).getDate()).toBe(16);
+            expect(evening.startOfDay().getDate()).toBe(15);
+            expect(evening.startOfDay({ in: shiftByHalfDay }).getDate()).toBe(16);
         });
 
         it('should distinguish EnhancedDate clones from independent plain Date copies', ({ expect }) => {
@@ -136,7 +140,7 @@ describe('class EnhancedDate', () => {
             expect(clone.getTime()).toBe(date.getTime());
             expect(native.getTime()).toBe(date.getTime());
 
-            clone.addDays(1);
+            clone.setDate(16);
             native.setDate(17);
 
             expect(date.getDate()).toBe(15);
@@ -176,7 +180,9 @@ describe('class EnhancedDate', () => {
             expect(date.isValid()).toBe(false);
             expect(date.clone().isValid()).toBe(false);
             expect(Number.isNaN(date.toDate().getTime())).toBe(true);
-            expect(date.toAddDays(1).isValid()).toBe(false);
+            expect(date.addDays(1).isValid()).toBe(false);
+            expect(date.startOfDay().isValid()).toBe(false);
+            expect(date.isValid()).toBe(false);
         });
     });
 
@@ -205,7 +211,7 @@ describe('class EnhancedDate', () => {
     describe('comparison and differences', () => {
         it('should compare this date against the other date', ({ expect }) => {
             const earlier = new EnhancedDate(2026, 0, 15, 12);
-            const later = earlier.toAddMinutes(1);
+            const later = earlier.addMinutes(1);
 
             expect(later.isAfter(earlier)).toBe(true);
             expect(earlier.isAfter(later)).toBe(false);
@@ -218,7 +224,7 @@ describe('class EnhancedDate', () => {
 
         it('should return this date minus the other date from difference methods', ({ expect }) => {
             const date = new EnhancedDate(2026, 0, 10, 23, 59);
-            const later = date.toAddSeconds(90);
+            const later = date.addSeconds(90);
 
             expect(date.differenceInMinutes(later)).toBe(-1);
             expect(later.differenceInMinutes(date)).toBe(1);
@@ -280,7 +286,7 @@ describe('class EnhancedDate', () => {
             vi.setSystemTime(new Date(2026, 0, 15, 12));
 
             const today = new EnhancedDate(2026, 0, 15, 8);
-            const tomorrow = today.toAddDays(1);
+            const tomorrow = today.addDays(1);
 
             expect(today.isToday()).toBe(true);
             expect(today.isFuture()).toBe(false);

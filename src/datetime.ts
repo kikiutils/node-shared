@@ -38,27 +38,27 @@ export function getDateRangeFromDate(
     switch (type) {
         case 'lastMonth':
             startDate = referenceDate.subMonths(1).startOfMonth();
-            nextStartDate = startDate.toAddMonths(1).startOfMonth();
+            nextStartDate = startDate.addMonths(1).startOfMonth();
             break;
         case 'lastWeek':
             startDate = referenceDate.subWeeks(1).startOfWeek(weekOptions);
-            nextStartDate = startDate.toAddWeeks(1).startOfWeek(weekOptions);
+            nextStartDate = startDate.addWeeks(1).startOfWeek(weekOptions);
             break;
         case 'thisMonth':
             startDate = referenceDate.startOfMonth();
-            nextStartDate = startDate.toAddMonths(1).startOfMonth();
+            nextStartDate = startDate.addMonths(1).startOfMonth();
             break;
         case 'thisWeek':
             startDate = referenceDate.startOfWeek(weekOptions);
-            nextStartDate = startDate.toAddWeeks(1).startOfWeek(weekOptions);
+            nextStartDate = startDate.addWeeks(1).startOfWeek(weekOptions);
             break;
         case 'today':
             startDate = referenceDate.startOfDay();
-            nextStartDate = startDate.toAddDays(1).startOfDay();
+            nextStartDate = startDate.addDays(1).startOfDay();
             break;
         case 'yesterday':
             startDate = referenceDate.subDays(1).startOfDay();
-            nextStartDate = startDate.toAddDays(1).startOfDay();
+            nextStartDate = startDate.addDays(1).startOfDay();
             break;
         default: throw new TypeError(`Unsupported date range type: ${type}`);
     }
