@@ -1,3 +1,5 @@
+/* eslint-disable kikiutils/prefer-enhanced-date -- Native dates serve as independent test inputs and expectations. */
+
 import { fr } from 'date-fns/locale';
 import {
     afterEach,
@@ -31,12 +33,9 @@ describe('formatOptionalDate', () => {
     it.for([
         null,
         undefined,
-    ])(
-        'should return an empty string for %s',
-        (date, { expect }) => {
-            expect(formatOptionalDate(date)).toBe('');
-        },
-    );
+    ])('should return an empty string for %s', (date, { expect }) => {
+        expect(formatOptionalDate(date)).toBe('');
+    });
 
     it('should format a present date, including a falsy timestamp, with the supplied pattern and options', ({ expect }) => {
         expect(formatOptionalDate(new Date(2024, 6, 10), 'yyyy-MM-dd')).toBe('2024-07-10');
@@ -81,32 +80,29 @@ describe('getDateRangeFromDate', () => {
             start: new Date(2023, 5, 30),
             type: 'yesterday',
         },
-    ] as const)(
-        'should return independent inclusive $type boundaries without mutating the input',
-        (
-            {
-                end,
-                start,
-                type,
-            },
-            { expect },
-        ) => {
-            const input = new Date(2023, 6, 1, 12);
-            const originalTime = input.getTime();
-
-            const result = getDateRangeFromDate(input, type);
-
-            expect(result.startDate).toBeInstanceOf(EnhancedDate);
-            expect(result.endDate).toBeInstanceOf(EnhancedDate);
-            expect(result.startDate).not.toBe(result.endDate);
-            expect(result.startDate.getTime()).toBe(start.getTime());
-            expect(result.endDate.getTime()).toBe(end.getTime());
-            result.startDate.addDays(1);
-
-            expect(input.getTime()).toBe(originalTime);
-            expect(result.endDate.getTime()).toBe(end.getTime());
+    ] as const)('should return independent inclusive $type boundaries without mutating the input', (
+        {
+            end,
+            start,
+            type,
         },
-    );
+        { expect },
+    ) => {
+        const input = new Date(2023, 6, 1, 12);
+        const originalTime = input.getTime();
+
+        const result = getDateRangeFromDate(input, type);
+
+        expect(result.startDate).toBeInstanceOf(EnhancedDate);
+        expect(result.endDate).toBeInstanceOf(EnhancedDate);
+        expect(result.startDate).not.toBe(result.endDate);
+        expect(result.startDate.getTime()).toBe(start.getTime());
+        expect(result.endDate.getTime()).toBe(end.getTime());
+        result.startDate.addDays(1);
+
+        expect(input.getTime()).toBe(originalTime);
+        expect(result.endDate.getTime()).toBe(end.getTime());
+    });
 
     it.for([
         {
@@ -130,24 +126,21 @@ describe('getDateRangeFromDate', () => {
             start: new Date(2023, 5, 26),
             type: 'thisWeek',
         },
-    ] as const)(
-        'should place a $date reference in the $type week for options $options',
-        (
-            {
-                date,
-                end,
-                options,
-                start,
-                type,
-            },
-            { expect },
-        ) => {
-            const result = getDateRangeFromDate(date, type, options);
-
-            expect(result.startDate.getTime()).toBe(start.getTime());
-            expect(result.endDate.getTime()).toBe(end.getTime());
+    ] as const)('should place a $date reference in the $type week for options $options', (
+        {
+            date,
+            end,
+            options,
+            start,
+            type,
         },
-    );
+        { expect },
+    ) => {
+        const result = getDateRangeFromDate(date, type, options);
+
+        expect(result.startDate.getTime()).toBe(start.getTime());
+        expect(result.endDate.getTime()).toBe(end.getTime());
+    });
 
     it('should preserve leap-month boundaries and an exclusive next-day end', ({ expect }) => {
         const result = getDateRangeFromDate(new Date(2024, 2, 31, 12), 'lastMonth', { setEndDateToNextDayStart: true });
@@ -162,49 +155,43 @@ describe('getDateRangeFromDate', () => {
         new Date(2024, 3, 6, 12),
         new Date(2024, 3, 7, 12),
         new Date(2024, 8, 8, 12),
-    ])(
-        'with reference date %s',
-        (referenceDate) => {
-            it.for([
-                'lastMonth',
-                'lastWeek',
-                'thisMonth',
-                'thisWeek',
-                'today',
-                'yesterday',
-            ] as const)(
-                'should end $0 one millisecond before the next period starts',
-                (type, { expect }) => {
-                    for (const weekStartsOn of [
-                        0,
-                        1,
-                    ] as const) {
-                        const { endDate, startDate } = getDateRangeFromDate(referenceDate, type, { weekStartsOn });
-                        const exclusiveRange = getDateRangeFromDate(
-                            referenceDate,
-                            type,
-                            {
-                                setEndDateToNextDayStart: true,
-                                weekStartsOn,
-                            },
-                        );
+    ])('with reference date %s', (referenceDate) => {
+        it.for([
+            'lastMonth',
+            'lastWeek',
+            'thisMonth',
+            'thisWeek',
+            'today',
+            'yesterday',
+        ] as const)('should end $0 one millisecond before the next period starts', (type, { expect }) => {
+            for (const weekStartsOn of [
+                0,
+                1,
+            ] as const) {
+                const { endDate, startDate } = getDateRangeFromDate(referenceDate, type, { weekStartsOn });
+                const exclusiveRange = getDateRangeFromDate(
+                    referenceDate,
+                    type,
+                    {
+                        setEndDateToNextDayStart: true,
+                        weekStartsOn,
+                    },
+                );
 
-                        const year = startDate.getFullYear();
-                        const month = startDate.getMonth();
-                        const day = startDate.getDate();
-                        let nextStart: Date;
-                        if (type === 'lastMonth' || type === 'thisMonth') nextStart = new Date(year, month + 1, 1);
-                        else if (type === 'lastWeek' || type === 'thisWeek') nextStart = new Date(year, month, day + 7);
-                        else nextStart = new Date(year, month, day + 1);
+                const year = startDate.getFullYear();
+                const month = startDate.getMonth();
+                const day = startDate.getDate();
+                let nextStart: Date;
+                if (type === 'lastMonth' || type === 'thisMonth') nextStart = new Date(year, month + 1, 1);
+                else if (type === 'lastWeek' || type === 'thisWeek') nextStart = new Date(year, month, day + 7);
+                else nextStart = new Date(year, month, day + 1);
 
-                        expect(endDate.getTime() + 1).toBe(nextStart.getTime());
-                        expect(exclusiveRange.startDate.getTime()).toBe(startDate.getTime());
-                        expect(exclusiveRange.endDate.getTime()).toBe(nextStart.getTime());
-                    }
-                },
-            );
-        },
-    );
+                expect(endDate.getTime() + 1).toBe(nextStart.getTime());
+                expect(exclusiveRange.startDate.getTime()).toBe(startDate.getTime());
+                expect(exclusiveRange.endDate.getTime()).toBe(nextStart.getTime());
+            }
+        });
+    });
 
     it('should reject an unsupported range type', ({ expect }) => {
         // @ts-expect-error Exercise the runtime guard beyond the DateRangeType union.
@@ -234,28 +221,25 @@ describe('getStartOfDayFromToday', () => {
             now: new Date(2024, 8, 7, 12),
             offset: 1,
         },
-    ])(
-        'should return the start of the local day for $now with offset $offset',
-        async (
-            {
-                expected,
-                now,
-                offset,
-            },
-            { expect },
-        ) => {
-            vi.useFakeTimers();
-            vi.setSystemTime(now);
-
-            // A Date subclass captures its base constructor at module evaluation time.
-            vi.resetModules();
-            const { getStartOfDayFromToday: fromClock } = await import('../src/datetime');
-            const { EnhancedDate: ClockDate } = await import('../src/classes/enhanced-date');
-
-            const result = fromClock(offset);
-
-            expect(result).toBeInstanceOf(ClockDate);
-            expect(result.getTime()).toBe(expected.getTime());
+    ])('should return the start of the local day for $now with offset $offset', async (
+        {
+            expected,
+            now,
+            offset,
         },
-    );
+        { expect },
+    ) => {
+        vi.useFakeTimers();
+        vi.setSystemTime(now);
+
+        // A Date subclass captures its base constructor at module evaluation time.
+        vi.resetModules();
+        const { getStartOfDayFromToday: fromClock } = await import('../src/datetime');
+        const { EnhancedDate: ClockDate } = await import('../src/classes/enhanced-date');
+
+        const result = fromClock(offset);
+
+        expect(result).toBeInstanceOf(ClockDate);
+        expect(result.getTime()).toBe(expected.getTime());
+    });
 });

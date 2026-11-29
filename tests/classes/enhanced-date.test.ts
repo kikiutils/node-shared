@@ -1,3 +1,5 @@
+/* eslint-disable kikiutils/prefer-enhanced-date -- Native dates serve as independent test inputs and expectations. */
+
 import * as dateFns from 'date-fns';
 import { fr } from 'date-fns/locale';
 import {
@@ -61,30 +63,27 @@ describe('class EnhancedDate', () => {
                 from: baseDate,
                 method: 'startOfWeek',
             },
-        ] as const)(
-            'should return a new date from $method that matches date-fns and leaves the original unchanged',
-            (
-                {
-                    args,
-                    expected,
-                    from,
-                    method,
-                },
-                { expect },
-            ) => {
-                type Operation = (date: Date, ...values: readonly unknown[]) => Date;
-
-                const date = new EnhancedDate(from);
-                const originalTime = date.getTime();
-                const result = (date[method] as (...values: readonly unknown[]) => EnhancedDate)(...args);
-
-                expect(result).toBeInstanceOf(EnhancedDate);
-                expect(result).not.toBe(date);
-                expect(result.getTime()).toBe(expected.getTime());
-                expect(result.getTime()).toBe((dateFns[method] as Operation)(from, ...args).getTime());
-                expect(date.getTime()).toBe(originalTime);
+        ] as const)('should return a new date from $method that matches date-fns and leaves the original unchanged', (
+            {
+                args,
+                expected,
+                from,
+                method,
             },
-        );
+            { expect },
+        ) => {
+            type Operation = (date: Date, ...values: readonly unknown[]) => Date;
+
+            const date = new EnhancedDate(from);
+            const originalTime = date.getTime();
+            const result = (date[method] as (...values: readonly unknown[]) => EnhancedDate)(...args);
+
+            expect(result).toBeInstanceOf(EnhancedDate);
+            expect(result).not.toBe(date);
+            expect(result.getTime()).toBe(expected.getTime());
+            expect(result.getTime()).toBe((dateFns[method] as Operation)(from, ...args).getTime());
+            expect(date.getTime()).toBe(originalTime);
+        });
 
         it.for([
             {
@@ -97,22 +96,19 @@ describe('class EnhancedDate', () => {
                 name: 'fall-back transition',
                 next: new Date(2026, 10, 1, 12),
             },
-        ])(
-            'should add calendar days but elapsed hours across the $name',
-            ({ input, next }, { expect, skip }) => {
-                skip(input.getTimezoneOffset() === next.getTimezoneOffset(), 'The time zone has no transition on these dates');
+        ])('should add calendar days but elapsed hours across the $name', ({ input, next }, { expect, skip }) => {
+            skip(input.getTimezoneOffset() === next.getTimezoneOffset(), 'The time zone has no transition on these dates');
 
-                const date = new EnhancedDate(input);
-                const nextDay = date.addDays(1);
-                const elapsedDay = date.addHours(24);
+            const date = new EnhancedDate(input);
+            const nextDay = date.addDays(1);
+            const elapsedDay = date.addHours(24);
 
-                expect(nextDay.getTime()).toBe(next.getTime());
-                expect(nextDay.getTime()).toBe(dateFns.addDays(input, 1).getTime());
-                expect(elapsedDay.getTime()).toBe(input.getTime() + 86_400_000);
-                expect(elapsedDay.getTime()).toBe(dateFns.addHours(input, 24).getTime());
-                expect(date.getTime()).toBe(input.getTime());
-            },
-        );
+            expect(nextDay.getTime()).toBe(next.getTime());
+            expect(nextDay.getTime()).toBe(dateFns.addDays(input, 1).getTime());
+            expect(elapsedDay.getTime()).toBe(input.getTime() + 86_400_000);
+            expect(elapsedDay.getTime()).toBe(dateFns.addHours(input, 24).getTime());
+            expect(date.getTime()).toBe(input.getTime());
+        });
 
         it('should forward week and context options to boundary results', ({ expect }) => {
             const date = new EnhancedDate(2026, 0, 7, 12, 34, 56, 789);

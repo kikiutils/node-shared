@@ -1,3 +1,5 @@
+/* eslint-disable kikiutils/prefer-enhanced-date -- These helpers implement the date operations suggested by the rule. */
+
 import * as dateFns from 'date-fns';
 
 /**
