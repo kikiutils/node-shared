@@ -1,8 +1,10 @@
 import * as dateFns from 'date-fns';
 import { fr } from 'date-fns/locale';
 import {
+    afterEach,
     describe,
     it,
+    vi,
 } from 'vitest';
 
 import { EnhancedDate } from '../../src/classes/enhanced-date';
@@ -10,6 +12,20 @@ import { EnhancedDate } from '../../src/classes/enhanced-date';
 const baseDate = new Date(2024, 1, 14, 13, 45, 30, 123);
 
 describe('class EnhancedDate', () => {
+    describe('current time', () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('should read the fake clock installed after the class is defined', ({ expect }) => {
+            vi.useFakeTimers();
+            vi.setSystemTime(baseDate);
+
+            expect(new EnhancedDate().getTime()).toBe(baseDate.getTime());
+            expect(EnhancedDate.now()).toBe(baseDate.getTime());
+        });
+    });
+
     describe('immutable operations', () => {
         // Every method only forwards to date-fns, so a representative set covers the copy contract.
         it.for([

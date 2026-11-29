@@ -6,6 +6,18 @@ import * as dateFns from 'date-fns';
  * `setDate()` still mutate in place and overflow into the next month.
  */
 export class EnhancedDate extends Date {
+    // A subclass binds the `Date` it extends when the module loads; reading the clock through the global `Date` at call
+    // time keeps it in step with fake timers that replace that global.
+    constructor(...args: [] | [value: Date | number | string] | [year: number, monthIndex: number, date?: number, hours?: number, minutes?: number, seconds?: number, milliseconds?: number]) {
+        if (args.length === 0) super(Date.now());
+        else if (args.length === 1) super(args[0]);
+        else super(...args);
+    }
+
+    static override now() {
+        return Date.now();
+    }
+
     static endOfToday(options?: dateFns.EndOfTodayOptions) {
         return new EnhancedDate(dateFns.endOfToday(options));
     }

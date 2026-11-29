@@ -11,6 +11,7 @@ import {
     formatDate,
     formatOptionalDate,
     getDateRangeFromDate,
+    getStartOfDayFromToday,
 } from '../src/datetime';
 
 afterEach(() => {
@@ -219,7 +220,7 @@ describe('getStartOfDayFromToday', () => {
             now: new Date(2024, 8, 7, 12),
             offset: 1,
         },
-    ])('should return the start of the local day for $now with offset $offset', async (
+    ])('should return the start of the local day for $now with offset $offset', (
         {
             expected,
             now,
@@ -229,15 +230,9 @@ describe('getStartOfDayFromToday', () => {
     ) => {
         vi.useFakeTimers();
         vi.setSystemTime(now);
+        const result = getStartOfDayFromToday(offset);
 
-        // A Date subclass captures its base constructor at module evaluation time.
-        vi.resetModules();
-        const { getStartOfDayFromToday: fromClock } = await import('../src/datetime');
-        const { EnhancedDate: ClockDate } = await import('../src/classes/enhanced-date');
-
-        const result = fromClock(offset);
-
-        expect(result).toBeInstanceOf(ClockDate);
+        expect(result).toBeInstanceOf(EnhancedDate);
         expect(result.getTime()).toBe(expected.getTime());
     });
 });
