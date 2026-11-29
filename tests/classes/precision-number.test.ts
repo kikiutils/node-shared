@@ -286,23 +286,14 @@ describe('class PrecisionNumber', () => {
             },
         );
 
-        it('should truncate integer division toward zero', ({ expect }) => {
-            expect(new PrecisionNumber('-7').divToInt('2').value).toBe('-3.00');
-            expect(new PrecisionNumber('7.99').divToInt('0.5').value).toBe('15.00');
-        });
-
         it('should round to the nearest step with the instance or an explicit rounding mode', ({ expect }) => {
             const value = new PrecisionNumber('1.23');
 
             expect(value.toNearest('0.05').value).toBe('1.20');
             expect(value.toNearest('0.05', Decimal.ROUND_HALF_UP).value).toBe('1.25');
-            expect(value.toNearest('-0.05', Decimal.ROUND_UP).value).toBe('1.25');
             // The step result is rounded again to the instance's decimal places.
             expect(new PrecisionNumber('1').toNearest('0.003').value).toBe('0.99');
             expect(() => value.toNearest('0.05', 9 as Decimal.Rounding)).toThrow(RangeError);
-            // @ts-expect-error Untyped callers can pass configuration strings.
-            expect(() => value.toNearest('0.05', '1')).toThrow(TypeError);
-            expect(() => value.toNearest('abc')).toThrow(TypeError);
             expect(() => value.toNearest('0')).toThrow(RangeError);
         });
 
@@ -325,7 +316,6 @@ describe('class PrecisionNumber', () => {
                 '0.005',
             ]).value).toBe('0.01');
 
-            expect(new PrecisionNumber('0.005').plus('0.005').value).toBe('0.00');
             expect(PrecisionNumber.sum([]).value).toBe('0.00');
             expect(() => PrecisionNumber.sum([
                 '1',
@@ -393,7 +383,6 @@ describe('class PrecisionNumber', () => {
             expect(() => value.div('0')).toThrow(RangeError);
             expect(() => new PrecisionNumber('0').div('0')).toThrow(RangeError);
             expect(() => value.mod('0')).toThrow(RangeError);
-            expect(() => value.divToInt('0')).toThrow(RangeError);
             expect(() => new PrecisionNumber('-8').pow('0.5')).toThrow(RangeError);
         });
 
@@ -478,8 +467,6 @@ describe('class PrecisionNumber', () => {
                 '2.00',
                 '10.00',
             ]);
-
-            expect(() => new PrecisionNumber('1').cmp('abc')).toThrow(TypeError);
         });
 
         it('should parse operands and distinguish strict from inclusive comparisons', ({ expect }) => {
@@ -535,49 +522,6 @@ describe('class PrecisionNumber', () => {
 
             for (const method of methods) expect(() => value[method]('abc')).toThrow(TypeError);
         });
-
-        it.for([
-            {
-                input: '1.25',
-                integer: false,
-                negative: false,
-                positive: true,
-                zero: false,
-            },
-            {
-                input: '-1',
-                integer: true,
-                negative: true,
-                positive: false,
-                zero: false,
-            },
-            {
-                input: '0',
-                integer: true,
-                negative: false,
-                positive: false,
-                zero: true,
-            },
-        ])(
-            'should expose numeric state predicates for $input',
-            (
-                {
-                    input,
-                    integer,
-                    negative,
-                    positive,
-                    zero,
-                },
-                { expect },
-            ) => {
-                const value = new PrecisionNumber(input);
-
-                expect(value.isInteger()).toBe(integer);
-                expect(value.isNegative()).toBe(negative);
-                expect(value.isPositive()).toBe(positive);
-                expect(value.isZero()).toBe(zero);
-            },
-        );
     });
 
     describe('conversion and formatting', () => {

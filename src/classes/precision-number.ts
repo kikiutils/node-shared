@@ -82,7 +82,8 @@ export class PrecisionNumber {
     }
 
     #derive(decimal: Decimal) {
-        const result = new PrecisionNumber('0', this.#decimalPlaces, this.#rounding);
+        // Constructing from `this` reuses its stored decimal and skips string parsing before the value is replaced.
+        const result = new PrecisionNumber(this, this.#decimalPlaces, this.#rounding);
         result.#decimal = this.#round(decimal);
         return result;
     }
@@ -163,9 +164,8 @@ export class PrecisionNumber {
         return this.#derive(ExactDecimal.min(ExactDecimal.max(this.#decimal, minDecimal), maxDecimal));
     }
 
-    /** Returns `-1`, `0`, or `1`, so it can be passed to `Array.prototype.sort` as `(a, b) => a.cmp(b)`. */
     cmp(value: PrecisionNumberValue) {
-        return this.#decimal.comparedTo(PrecisionNumber.#toDecimal(value));
+        return this.#decimal.comparedTo(PrecisionNumber.#toDecimal(value)) as -1 | 0 | 1;
     }
 
     clone() {
@@ -255,10 +255,7 @@ export class PrecisionNumber {
         return this.value;
     }
 
-    /**
-     * Rounds to the nearest multiple of `step`, defaulting to this instance's rounding mode. A step with more decimal
-     * places than this instance is rounded again to `decimalPlaces`, so the result can leave the step grid.
-     */
+    /** A step with more decimal places than this instance is rounded again, so the result can leave the step grid. */
     toNearest(step: PrecisionNumberValue, rounding: Decimal.Rounding = this.#rounding) {
         validateRounding(rounding);
         const stepDecimal = PrecisionNumber.#toDecimal(step);

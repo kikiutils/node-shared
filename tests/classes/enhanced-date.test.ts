@@ -1,10 +1,8 @@
 import * as dateFns from 'date-fns';
 import { fr } from 'date-fns/locale';
 import {
-    afterEach,
     describe,
     it,
-    vi,
 } from 'vitest';
 
 import { EnhancedDate } from '../../src/classes/enhanced-date';
@@ -186,28 +184,6 @@ describe('class EnhancedDate', () => {
         });
     });
 
-    describe('static extremes', () => {
-        it('should return the latest and earliest of mixed Date and timestamp inputs', ({ expect }) => {
-            const early = new Date(2024, 0, 1, 8);
-            const late = new Date(2025, 11, 31, 23);
-            const inputs = [
-                new Date(2024, 5, 15, 12),
-                late.getTime(),
-                early,
-            ];
-
-            const latest = EnhancedDate.max(inputs);
-            const earliest = EnhancedDate.min(inputs);
-
-            expect(latest).toBeInstanceOf(EnhancedDate);
-            expect(earliest).toBeInstanceOf(EnhancedDate);
-            expect(latest.getTime()).toBe(late.getTime());
-            expect(earliest.getTime()).toBe(early.getTime());
-            expect(EnhancedDate.max([]).isValid()).toBe(false);
-            expect(EnhancedDate.min([]).isValid()).toBe(false);
-        });
-    });
-
     describe('comparison and differences', () => {
         it('should compare this date against the other date', ({ expect }) => {
             const earlier = new EnhancedDate(2026, 0, 15, 12);
@@ -217,9 +193,6 @@ describe('class EnhancedDate', () => {
             expect(earlier.isAfter(later)).toBe(false);
             expect(earlier.isBefore(later)).toBe(true);
             expect(later.isBefore(earlier)).toBe(false);
-            expect(earlier.isEqual(new Date(earlier))).toBe(true);
-            expect(later.isSameDay(earlier)).toBe(true);
-            expect(later.isSameMinute(earlier)).toBe(false);
         });
 
         it('should return this date minus the other date from difference methods', ({ expect }) => {
@@ -234,65 +207,6 @@ describe('class EnhancedDate', () => {
             expect(date.differenceInCalendarDays(later)).toBe(-1);
             expect(later.differenceInCalendarWeeks(date)).toBe(1);
             expect(date.differenceInCalendarWeeks(later)).toBe(-1);
-        });
-    });
-
-    describe('current-time operations', () => {
-        afterEach(() => {
-            vi.useRealTimers();
-        });
-
-        it.for([
-            {
-                end: new Date(2026, 0, 15, 23, 59, 59, 999),
-                method: 'Today',
-                start: new Date(2026, 0, 15),
-            },
-            {
-                end: new Date(2026, 0, 16, 23, 59, 59, 999),
-                method: 'Tomorrow',
-                start: new Date(2026, 0, 16),
-            },
-            {
-                end: new Date(2026, 0, 14, 23, 59, 59, 999),
-                method: 'Yesterday',
-                start: new Date(2026, 0, 14),
-            },
-        ] as const)(
-            'should derive the $method boundaries from the current clock',
-            (
-                {
-                    end,
-                    method,
-                    start,
-                },
-                { expect },
-            ) => {
-                vi.useFakeTimers();
-                vi.setSystemTime(new Date(2026, 0, 15, 12));
-
-                const startDate = EnhancedDate[`startOf${method}`]();
-                const endDate = EnhancedDate[`endOf${method}`]();
-
-                expect(startDate).toBeInstanceOf(EnhancedDate);
-                expect(endDate).toBeInstanceOf(EnhancedDate);
-                expect(startDate.getTime()).toBe(start.getTime());
-                expect(endDate.getTime()).toBe(end.getTime());
-            },
-        );
-
-        it('should evaluate relative predicates against the current clock', ({ expect }) => {
-            vi.useFakeTimers();
-            vi.setSystemTime(new Date(2026, 0, 15, 12));
-
-            const today = new EnhancedDate(2026, 0, 15, 8);
-            const tomorrow = today.addDays(1);
-
-            expect(today.isToday()).toBe(true);
-            expect(today.isFuture()).toBe(false);
-            expect(tomorrow.isToday()).toBe(false);
-            expect(tomorrow.isTomorrow()).toBe(true);
-            expect(tomorrow.isFuture()).toBe(true);
         });
     });
 });

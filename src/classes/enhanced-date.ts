@@ -1,13 +1,9 @@
 import * as dateFns from 'date-fns';
 
 /**
- * Follows date-fns semantics: the system time zone unless configured through options, `Invalid Date` propagation,
- * calendar-day day and week arithmetic that keeps local wall-clock time across daylight saving changes, elapsed-time
- * hour through millisecond arithmetic, and month and year arithmetic that clamps to the destination month's last day
- * while native setters still overflow. `differenceIn*` methods return this date minus the other date.
- *
- * Arithmetic and `startOf*` / `endOf*` methods always return a new `EnhancedDate` and leave this date unchanged. Native
- * setters such as `setDate()` and `setTime()` still mutate in place.
+ * `differenceIn*` methods return this date minus the other date. Arithmetic and `startOf*` / `endOf*` methods return a
+ * new `EnhancedDate`, and month and year arithmetic clamps to the destination month's last day; native setters such as
+ * `setDate()` still mutate in place and overflow into the next month.
  */
 export class EnhancedDate extends Date {
     static endOfToday(options?: dateFns.EndOfTodayOptions) {
@@ -32,7 +28,6 @@ export class EnhancedDate extends Date {
         return new EnhancedDate(dateFns.parse(value, pattern, referenceDate, options));
     }
 
-    /** Parses an ISO 8601 string, including partial dates such as `2026-01`. */
     static fromISO(value: string, options?: dateFns.ParseISOOptions) {
         return new EnhancedDate(dateFns.parseISO(value, options));
     }
@@ -107,12 +102,10 @@ export class EnhancedDate extends Date {
         return dateFns.differenceInCalendarWeeks(this, other, options);
     }
 
-    /** Counts full minutes, truncating by default. */
     differenceInMinutes(other: dateFns.DateArg<Date>, options?: dateFns.DifferenceInMinutesOptions) {
         return dateFns.differenceInMinutes(this, other, options);
     }
 
-    /** Counts full seconds, truncating by default. */
     differenceInSeconds(other: dateFns.DateArg<Date>, options?: dateFns.DifferenceInSecondsOptions) {
         return dateFns.differenceInSeconds(this, other, options);
     }
