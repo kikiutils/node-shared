@@ -1,5 +1,35 @@
 # Changelog
 
+## v24.0.1
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v24.0.0...v24.0.1)
+
+### 🩹 Fixes
+
+- Type parsed JSON and exports callback without any in scripts ([eb7fc35](https://github.com/kikiutils/node-shared/commit/eb7fc35))
+- Read the current time through the global Date in EnhancedDate ([d3c9436](https://github.com/kikiutils/node-shared/commit/d3c9436))
+
+### 📖 Documentation
+
+- Drop codecov token from README badge template ([09df1e6](https://github.com/kikiutils/node-shared/commit/09df1e6))
+
+### 🏡 Chore
+
+- Forbid devDependency imports in published files ([8a236af](https://github.com/kikiutils/node-shared/commit/8a236af))
+- Upgrade deps ([e8b961c](https://github.com/kikiutils/node-shared/commit/e8b961c))
+- **lint:** Align date helpers and tests with ESLint rules ([308159e](https://github.com/kikiutils/node-shared/commit/308159e))
+- Upgrade deps ([022cad5](https://github.com/kikiutils/node-shared/commit/022cad5))
+- Fix lint errors for @kikiutils/eslint-config v12 ([5b07f95](https://github.com/kikiutils/node-shared/commit/5b07f95))
+- Upgrade deps ([b01c038](https://github.com/kikiutils/node-shared/commit/b01c038))
+
+### ✅ Tests
+
+- Restore global unstubbing after logger tests that stub process ([1fe9e15](https://github.com/kikiutils/node-shared/commit/1fe9e15))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v24.0.0
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v23.0.2...v24.0.0)
