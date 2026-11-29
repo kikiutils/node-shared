@@ -107,6 +107,17 @@ export class PrecisionNumber {
         return new PrecisionNumber(value, decimalPlaces, rounding).value;
     }
 
+    /** Adds every value exactly and rounds once, unlike chained `plus` calls that round after each step. */
+    static sum(
+        values: Iterable<PrecisionNumberValue>,
+        decimalPlaces: number = 2,
+        rounding: Decimal.Rounding = Decimal.ROUND_DOWN,
+    ) {
+        let total = new ExactDecimal(0);
+        for (const value of values) total = total.plus(PrecisionNumber.#toDecimal(value));
+        return new PrecisionNumber(total, decimalPlaces, rounding);
+    }
+
     /** Only an invalid value returns `undefined`; invalid `decimalPlaces` or `rounding` arguments throw. */
     static tryFrom(
         value: unknown,
@@ -133,7 +144,7 @@ export class PrecisionNumber {
         return this.value;
     }
 
-    absoluteValue() {
+    abs() {
         return this.#derive(this.#decimal.absoluteValue());
     }
 
@@ -152,15 +163,25 @@ export class PrecisionNumber {
         return this.#derive(ExactDecimal.min(ExactDecimal.max(this.#decimal, minDecimal), maxDecimal));
     }
 
+    /** Returns `-1`, `0`, or `1`, so it can be passed to `Array.prototype.sort` as `(a, b) => a.cmp(b)`. */
+    cmp(value: PrecisionNumberValue) {
+        return this.#decimal.comparedTo(PrecisionNumber.#toDecimal(value));
+    }
+
     clone() {
         return new PrecisionNumber(this.#decimal, this.#decimalPlaces, this.#rounding);
     }
 
-    dividedBy(value: PrecisionNumberValue) {
+    div(value: PrecisionNumberValue) {
         return this.#derive(new BoundedDecimal(this.#decimal).dividedBy(PrecisionNumber.#toDecimal(value)));
     }
 
-    equals(value: PrecisionNumberValue) {
+    /** Divides and truncates the quotient toward zero. */
+    divToInt(value: PrecisionNumberValue) {
+        return this.#derive(this.#decimal.dividedToIntegerBy(PrecisionNumber.#toDecimal(value)));
+    }
+
+    eq(value: PrecisionNumberValue) {
         return this.#decimal.equals(PrecisionNumber.#toDecimal(value));
     }
 
@@ -204,11 +225,11 @@ export class PrecisionNumber {
         return this.#derive(this.#decimal.minus(PrecisionNumber.#toDecimal(value)));
     }
 
-    modulo(value: PrecisionNumberValue) {
+    mod(value: PrecisionNumberValue) {
         return this.#derive(this.#decimal.modulo(PrecisionNumber.#toDecimal(value)));
     }
 
-    negate() {
+    neg() {
         return this.#derive(this.#decimal.negated());
     }
 
@@ -234,6 +255,18 @@ export class PrecisionNumber {
         return this.value;
     }
 
+    /**
+     * Rounds to the nearest multiple of `step`, defaulting to this instance's rounding mode. A step with more decimal
+     * places than this instance is rounded again to `decimalPlaces`, so the result can leave the step grid.
+     */
+    toNearest(step: PrecisionNumberValue, rounding: Decimal.Rounding = this.#rounding) {
+        validateRounding(rounding);
+        const stepDecimal = PrecisionNumber.#toDecimal(step);
+        // decimal.js returns zero for a zero step, which would silently erase an amount.
+        if (stepDecimal.isZero()) throw new RangeError('Invalid step: step cannot be zero');
+        return this.#derive(this.#decimal.toNearest(stepDecimal, rounding));
+    }
+
     toNumber() {
         return this.#decimal.toNumber();
     }
@@ -245,11 +278,15 @@ export class PrecisionNumber {
 
 function validateFormat(decimalPlaces: number, rounding: number) {
     if (typeof decimalPlaces !== 'number') throw new TypeError(`decimalPlaces must be a number, got ${typeof decimalPlaces}`);
-    if (typeof rounding !== 'number') throw new TypeError(`rounding must be a number, got ${typeof rounding}`);
     if (!Number.isInteger(decimalPlaces) || decimalPlaces < 0 || decimalPlaces > maxDecimalPlaces) {
         throw new RangeError(`decimalPlaces must be an integer from 0 to ${maxDecimalPlaces}, got ${decimalPlaces}`);
     }
 
+    validateRounding(rounding);
+}
+
+function validateRounding(rounding: number) {
+    if (typeof rounding !== 'number') throw new TypeError(`rounding must be a number, got ${typeof rounding}`);
     if (!Number.isInteger(rounding) || rounding < Decimal.ROUND_UP || rounding > Decimal.ROUND_HALF_FLOOR) {
         throw new RangeError(`rounding must be a decimal.js rounding mode from 0 to 8, got ${rounding}`);
     }

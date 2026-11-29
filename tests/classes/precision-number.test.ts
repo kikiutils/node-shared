@@ -194,13 +194,13 @@ describe('class PrecisionNumber', () => {
             {
                 expected: '3.334',
                 input: '10.000',
-                method: 'dividedBy',
+                method: 'div',
                 operand: '3',
             },
             {
                 expected: '2.500',
                 input: '10.500',
-                method: 'modulo',
+                method: 'mod',
                 operand: '4',
             },
             {
@@ -208,6 +208,18 @@ describe('class PrecisionNumber', () => {
                 input: '2.000',
                 method: 'pow',
                 operand: '3',
+            },
+            {
+                expected: '2.000',
+                input: '10.500',
+                method: 'divToInt',
+                operand: '4',
+            },
+            {
+                expected: '1.250',
+                input: '1.230',
+                method: 'toNearest',
+                operand: '0.05',
             },
         ] as const)(
             'should return a new instance with the same configuration from $method($operand) on $input',
@@ -236,12 +248,12 @@ describe('class PrecisionNumber', () => {
             {
                 expected: '123.45',
                 input: '-123.45',
-                method: 'absoluteValue',
+                method: 'abs',
             },
             {
                 expected: '-123.45',
                 input: '123.45',
-                method: 'negate',
+                method: 'neg',
             },
             {
                 expected: '2.00',
@@ -274,6 +286,53 @@ describe('class PrecisionNumber', () => {
             },
         );
 
+        it('should truncate integer division toward zero', ({ expect }) => {
+            expect(new PrecisionNumber('-7').divToInt('2').value).toBe('-3.00');
+            expect(new PrecisionNumber('7.99').divToInt('0.5').value).toBe('15.00');
+        });
+
+        it('should round to the nearest step with the instance or an explicit rounding mode', ({ expect }) => {
+            const value = new PrecisionNumber('1.23');
+
+            expect(value.toNearest('0.05').value).toBe('1.20');
+            expect(value.toNearest('0.05', Decimal.ROUND_HALF_UP).value).toBe('1.25');
+            expect(value.toNearest('-0.05', Decimal.ROUND_UP).value).toBe('1.25');
+            // The step result is rounded again to the instance's decimal places.
+            expect(new PrecisionNumber('1').toNearest('0.003').value).toBe('0.99');
+            expect(() => value.toNearest('0.05', 9 as Decimal.Rounding)).toThrow(RangeError);
+            // @ts-expect-error Untyped callers can pass configuration strings.
+            expect(() => value.toNearest('0.05', '1')).toThrow(TypeError);
+            expect(() => value.toNearest('abc')).toThrow(TypeError);
+            expect(() => value.toNearest('0')).toThrow(RangeError);
+        });
+
+        it('should sum mixed values exactly and round once', ({ expect }) => {
+            function* values() {
+                yield '0.005';
+                yield 0.005;
+                yield new PrecisionNumber('1.5');
+                yield 2n;
+            }
+
+            const total = PrecisionNumber.sum(values(), 3, Decimal.ROUND_UP);
+
+            expect(total).toBeInstanceOf(PrecisionNumber);
+            expect(total.value).toBe('3.510');
+            expect(total.decimalPlaces).toBe(3);
+            expect(total.rounding).toBe(Decimal.ROUND_UP);
+            expect(PrecisionNumber.sum([
+                '0.005',
+                '0.005',
+            ]).value).toBe('0.01');
+
+            expect(new PrecisionNumber('0.005').plus('0.005').value).toBe('0.00');
+            expect(PrecisionNumber.sum([]).value).toBe('0.00');
+            expect(() => PrecisionNumber.sum([
+                '1',
+                'abc',
+            ])).toThrow(TypeError);
+        });
+
         it('should keep arithmetic exact beyond the default decimal.js precision', ({ expect }) => {
             expect(new PrecisionNumber('1000000000000000000000', 0).plus('1').value).toBe('1000000000000000000001');
             expect(new PrecisionNumber('123456789012345678901.23').times('10').value).toBe('1234567890123456789012.30');
@@ -287,10 +346,10 @@ describe('class PrecisionNumber', () => {
         });
 
         it('should keep 100 significant digits for division and non-integer powers', ({ expect }) => {
-            expect(new PrecisionNumber('1', 50).dividedBy('3').value).toBe(`0.${'3'.repeat(50)}`);
+            expect(new PrecisionNumber('1', 50).div('3').value).toBe(`0.${'3'.repeat(50)}`);
             expect(new PrecisionNumber('2', 50).pow('0.5').value).toBe('1.41421356237309504880168872420969807856967187537694');
             expect(new PrecisionNumber('4', 2).pow('-0.5').value).toBe('0.50');
-            expect(new PrecisionNumber(`1${'0'.repeat(49)}`, 50).dividedBy('3').value).toBe(`${'3'.repeat(49)}.${'3'.repeat(50)}`);
+            expect(new PrecisionNumber(`1${'0'.repeat(49)}`, 50).div('3').value).toBe(`${'3'.repeat(49)}.${'3'.repeat(50)}`);
         });
 
         it('should ignore the global Decimal configuration', ({ expect }) => {
@@ -306,7 +365,7 @@ describe('class PrecisionNumber', () => {
 
             try {
                 expect(new PrecisionNumber('123.456', 3).times('1000').value).toBe('123456.000');
-                expect(new PrecisionNumber('-5').modulo('3').value).toBe('-2.00');
+                expect(new PrecisionNumber('-5').mod('3').value).toBe('-2.00');
             } finally {
                 Decimal.set({
                     modulo,
@@ -331,9 +390,10 @@ describe('class PrecisionNumber', () => {
         it('should reject non-finite results as a RangeError', ({ expect }) => {
             const value = new PrecisionNumber('10');
 
-            expect(() => value.dividedBy('0')).toThrow(RangeError);
-            expect(() => new PrecisionNumber('0').dividedBy('0')).toThrow(RangeError);
-            expect(() => value.modulo('0')).toThrow(RangeError);
+            expect(() => value.div('0')).toThrow(RangeError);
+            expect(() => new PrecisionNumber('0').div('0')).toThrow(RangeError);
+            expect(() => value.mod('0')).toThrow(RangeError);
+            expect(() => value.divToInt('0')).toThrow(RangeError);
             expect(() => new PrecisionNumber('-8').pow('0.5')).toThrow(RangeError);
         });
 
@@ -401,9 +461,30 @@ describe('class PrecisionNumber', () => {
     });
 
     describe('comparison and predicates', () => {
+        it('should compare as a sort comparator', ({ expect }) => {
+            const values = [
+                '10',
+                '-1.5',
+                '2',
+                '2.00',
+            ].map((value) => new PrecisionNumber(value));
+
+            expect(new PrecisionNumber('1').cmp('2')).toBe(-1);
+            expect(new PrecisionNumber('2').cmp(2n)).toBe(0);
+            expect(new PrecisionNumber('3').cmp(new PrecisionNumber('2'))).toBe(1);
+            expect(values.sort((a, b) => a.cmp(b)).map(String)).toEqual([
+                '-1.50',
+                '2.00',
+                '2.00',
+                '10.00',
+            ]);
+
+            expect(() => new PrecisionNumber('1').cmp('abc')).toThrow(TypeError);
+        });
+
         it('should parse operands and distinguish strict from inclusive comparisons', ({ expect }) => {
             const methods = [
-                'equals',
+                'eq',
                 'gt',
                 'gte',
                 'lt',
@@ -415,7 +496,7 @@ describe('class PrecisionNumber', () => {
                 return methods.map((method) => value[method]('50'));
             };
 
-            // Order: equals, gt, gte, lt, lte.
+            // Order: eq, gt, gte, lt, lte.
             expect(results('49')).toEqual([
                 false,
                 false,
@@ -448,7 +529,7 @@ describe('class PrecisionNumber', () => {
                 '50.000',
                 new PrecisionNumber('50'),
             ]) {
-                expect(value.equals(operand)).toBe(true);
+                expect(value.eq(operand)).toBe(true);
                 expect(value.gt(operand)).toBe(false);
             }
 
