@@ -167,9 +167,6 @@ afterEach(async () => {
     } finally {
         loggers = [];
         restoreStreamColors();
-        vi.restoreAllMocks();
-        vi.unstubAllGlobals();
-        vi.unstubAllEnvs();
         vi.useRealTimers();
         vi.doUnmock('rotating-file-stream');
         vi.resetModules();

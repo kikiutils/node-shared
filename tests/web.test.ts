@@ -17,7 +17,6 @@ const assign = vi.fn();
 const originalLocation = Object.getOwnPropertyDescriptor(window, 'location')!;
 
 beforeEach(() => {
-    vi.clearAllMocks();
     vi.useFakeTimers();
     Object.defineProperty(
         window,

@@ -2,10 +2,8 @@ import { Buffer } from 'node:buffer';
 import { readFile } from 'node:fs/promises';
 
 import {
-    afterEach,
     describe,
     it,
-    vi,
 } from 'vitest';
 
 import { getFileMimeType } from '../src/file';
@@ -16,10 +14,6 @@ const paddedJpeg = Buffer.concat([
     jpeg,
     Buffer.from('suffix'),
 ]);
-
-afterEach(() => {
-    vi.restoreAllMocks();
-});
 
 describe('getFileMimeType', () => {
     it.for([

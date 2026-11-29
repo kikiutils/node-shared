@@ -1,5 +1,4 @@
 import {
-    afterEach,
     describe,
     it,
     vi,
@@ -9,10 +8,6 @@ import {
     EnvironmentNotFoundError,
     getRequiredEnv,
 } from '../src/env';
-
-afterEach(() => {
-    vi.unstubAllEnvs();
-});
 
 describe('class EnvironmentNotFoundError', () => {
     it('should expose the missing key and a recognizable Error name and message', ({ expect }) => {
