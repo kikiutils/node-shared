@@ -109,6 +109,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    // Config-level unstubbing runs before the next test, too late for the worker teardown that reads `process`.
+    vi.unstubAllGlobals();
     vi.useRealTimers();
 });
 
