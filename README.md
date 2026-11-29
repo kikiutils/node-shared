@@ -51,7 +51,7 @@ pnpm add @kikiutils/shared
 [node-src]: https://img.shields.io/node/v/@kikiutils/shared?colorA=18181b&colorB=28cf8d&style=flat
 
 [codecov-href]: https://codecov.io/gh/kikiutils/node-shared
-[codecov-src]: https://codecov.io/gh/kikiutils/node-shared/graph/badge.svg?token=GRSQ7JO39E
+[codecov-src]: https://codecov.io/gh/kikiutils/node-shared/graph/badge.svg
 
 [license-href]: https://github.com/kikiutils/node-shared/blob/main/LICENSE
 [license-src]: https://img.shields.io/github/license/kikiutils/node-shared?colorA=18181b&colorB=28cf8d&style=flat
