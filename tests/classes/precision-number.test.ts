@@ -175,120 +175,102 @@ describe('class PrecisionNumber', () => {
         it.for([
             {
                 expected: '150.750',
-                immutable: 'toPlus',
                 input: '100.500',
-                mutable: 'plus',
+                method: 'plus',
                 operand: '50.25',
             },
             {
                 expected: '50.250',
-                immutable: 'toMinus',
                 input: '100.500',
-                mutable: 'minus',
+                method: 'minus',
                 operand: '50.25',
             },
             {
                 expected: '1.500',
-                immutable: 'toTimes',
                 input: '10.000',
-                mutable: 'times',
+                method: 'times',
                 operand: '0.15',
             },
             {
                 expected: '3.334',
-                immutable: 'toDividedBy',
                 input: '10.000',
-                mutable: 'dividedBy',
+                method: 'dividedBy',
                 operand: '3',
             },
             {
                 expected: '2.500',
-                immutable: 'toModulo',
                 input: '10.500',
-                mutable: 'modulo',
+                method: 'modulo',
                 operand: '4',
             },
             {
                 expected: '8.000',
-                immutable: 'toPow',
                 input: '2.000',
-                mutable: 'pow',
+                method: 'pow',
                 operand: '3',
             },
         ] as const)(
-            'should preserve mutable and immutable contracts and configuration for $mutable($operand) on $input',
+            'should return a new instance with the same configuration from $method($operand) on $input',
             (
                 {
                     expected,
-                    immutable,
                     input,
-                    mutable,
+                    method,
                     operand,
                 },
                 { expect },
             ) => {
                 const original = new PrecisionNumber(input, 3, Decimal.ROUND_UP);
+                const result = original[method](operand);
 
-                const copy = original[immutable](operand);
-
-                expect(copy).toBeInstanceOf(PrecisionNumber);
-                expect(copy).not.toBe(original);
-                expect(copy.value).toBe(expected);
-                expect(copy.decimalPlaces).toBe(3);
-                expect(copy.rounding).toBe(Decimal.ROUND_UP);
+                expect(result).toBeInstanceOf(PrecisionNumber);
+                expect(result).not.toBe(original);
+                expect(result.value).toBe(expected);
+                expect(result.decimalPlaces).toBe(3);
+                expect(result.rounding).toBe(Decimal.ROUND_UP);
                 expect(original.value).toBe(input);
-                expect(original[mutable](operand)).toBe(original);
-                expect(original.value).toBe(expected);
-                expect(original.decimalPlaces).toBe(3);
-                expect(original.rounding).toBe(Decimal.ROUND_UP);
             },
         );
 
         it.for([
             {
                 expected: '123.45',
-                immutable: 'toAbsoluteValue',
                 input: '-123.45',
-                mutable: 'absoluteValue',
+                method: 'absoluteValue',
             },
             {
                 expected: '-123.45',
-                immutable: 'toNegated',
                 input: '123.45',
-                mutable: 'negate',
+                method: 'negate',
             },
             {
                 expected: '2.00',
-                immutable: 'toCeil',
                 input: '1.01',
-                mutable: 'ceil',
+                method: 'ceil',
             },
             {
                 expected: '1.00',
-                immutable: 'toFloor',
                 input: '1.99',
-                mutable: 'floor',
+                method: 'floor',
             },
         ] as const)(
-            'should preserve mutable and immutable contracts for $mutable on $input',
+            'should return a new instance with the same configuration from $method on $input',
             (
                 {
                     expected,
-                    immutable,
                     input,
-                    mutable,
+                    method,
                 },
                 { expect },
             ) => {
-                const original = new PrecisionNumber(input);
+                const original = new PrecisionNumber(input, 2, Decimal.ROUND_HALF_UP);
+                const result = original[method]();
 
-                const copy = original[immutable]();
-
-                expect(copy).not.toBe(original);
-                expect(copy.value).toBe(expected);
+                expect(result).not.toBe(original);
+                expect(result.value).toBe(expected);
+                expect(result.decimalPlaces).toBe(2);
+                expect(result.rounding).toBe(Decimal.ROUND_HALF_UP);
                 expect(original.value).toBe(input);
-                expect(original[mutable]()).toBe(original);
-                expect(original.value).toBe(expected);
             },
         );
 
@@ -346,25 +328,22 @@ describe('class PrecisionNumber', () => {
             }
         });
 
-        it('should reject non-finite results without changing the value', ({ expect }) => {
+        it('should reject non-finite results as a RangeError', ({ expect }) => {
             const value = new PrecisionNumber('10');
 
             expect(() => value.dividedBy('0')).toThrow(RangeError);
-            expect(() => value.toDividedBy('0')).toThrow(RangeError);
             expect(() => new PrecisionNumber('0').dividedBy('0')).toThrow(RangeError);
             expect(() => value.modulo('0')).toThrow(RangeError);
             expect(() => new PrecisionNumber('-8').pow('0.5')).toThrow(RangeError);
-            expect(value.value).toBe('10.00');
         });
 
-        it('should reject results beyond 1000 integer digits without changing the value', ({ expect }) => {
+        it('should reject results beyond 1000 integer digits as a RangeError', ({ expect }) => {
             const value = new PrecisionNumber('10');
 
             expect(() => value.pow('100000000')).toThrow(RangeError);
             expect(() => value.pow('1000000000000000')).toThrow(RangeError);
-            expect(() => value.toPow('1000')).toThrow(RangeError);
+            expect(() => value.pow('1000')).toThrow(RangeError);
             expect(() => new PrecisionNumber(`1${'0'.repeat(999)}`).times('10')).toThrow(RangeError);
-            expect(value.value).toBe('10.00');
         });
 
         it('should accept exactly 1000 integer digits and reject longer values as a RangeError', ({ expect }) => {
@@ -405,22 +384,19 @@ describe('class PrecisionNumber', () => {
             'should clamp $input inclusively without mutating the original',
             ({ expected, input }, { expect }) => {
                 const original = new PrecisionNumber(input);
-                const copy = original.toClamped('2', '4');
+                const result = original.clamp('2', '4');
 
-                expect(copy).not.toBe(original);
-                expect(copy.value).toBe(expected);
+                expect(result).not.toBe(original);
+                expect(result.value).toBe(expected);
                 expect(original.value).toBe(input);
-                expect(original.clamp('2', '4')).toBe(original);
-                expect(original.value).toBe(expected);
             },
         );
 
-        it('should reject inverted clamp bounds without changing the current value', ({ expect }) => {
+        it('should reject inverted clamp bounds', ({ expect }) => {
             const value = new PrecisionNumber('3');
 
             expect(() => value.clamp('4', '2')).toThrow(RangeError);
-            expect(() => value.toClamped('4', '2')).toThrow('Invalid clamp range');
-            expect(value.value).toBe('3.00');
+            expect(() => value.clamp('4', '2')).toThrow('Invalid clamp range');
         });
     });
 
@@ -534,10 +510,8 @@ describe('class PrecisionNumber', () => {
                 new PrecisionNumber(original, 3, Decimal.ROUND_UP),
                 original.clone(),
             ]) {
-                copy.plus('1');
-
-                expect(original.value).toBe('1.234');
-                expect(copy.value).toBe('2.234');
+                expect(copy).not.toBe(original);
+                expect(copy.value).toBe('1.234');
                 expect(copy.decimalPlaces).toBe(3);
                 expect(copy.rounding).toBe(Decimal.ROUND_UP);
             }

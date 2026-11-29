@@ -26,7 +26,10 @@ const decimalStringPattern = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
 
 export type PrecisionNumberValue = Decimal.Value | PrecisionNumber;
 
-/** A result that is not finite or exceeds the magnitude limit throws `RangeError` and leaves the value unchanged. */
+/**
+ * Arithmetic, rounding, and `clamp` return a new `PrecisionNumber` with this instance's `decimalPlaces` and `rounding`
+ * and leave this instance unchanged. A result that is not finite or exceeds the magnitude limit throws `RangeError`.
+ */
 export class PrecisionNumber {
     readonly #decimalPlaces: number;
     readonly #rounding: Decimal.Rounding;
@@ -78,9 +81,10 @@ export class PrecisionNumber {
         return rounded.isZero() ? new ExactDecimal(0) : rounded;
     }
 
-    #set(decimal: Decimal) {
-        this.#decimal = this.#round(decimal);
-        return this;
+    #derive(decimal: Decimal) {
+        const result = new PrecisionNumber('0', this.#decimalPlaces, this.#rounding);
+        result.#decimal = this.#round(decimal);
+        return result;
     }
 
     get decimalPlaces() {
@@ -113,7 +117,8 @@ export class PrecisionNumber {
         const decimal = PrecisionNumber.#parse(value);
         if (!decimal) return;
         try {
-            return instance.#set(decimal);
+            instance.#decimal = instance.#round(decimal);
+            return instance;
         } catch {
             // Rounding only throws `RangeError` for values beyond the supported magnitude.
         }
@@ -129,11 +134,11 @@ export class PrecisionNumber {
     }
 
     absoluteValue() {
-        return this.#set(this.#decimal.absoluteValue());
+        return this.#derive(this.#decimal.absoluteValue());
     }
 
     ceil() {
-        return this.#set(this.#decimal.ceil());
+        return this.#derive(this.#decimal.ceil());
     }
 
     /**
@@ -144,7 +149,7 @@ export class PrecisionNumber {
         const minDecimal = PrecisionNumber.#toDecimal(min);
         const maxDecimal = PrecisionNumber.#toDecimal(max);
         if (minDecimal.gt(maxDecimal)) throw new RangeError('Invalid clamp range: min cannot be greater than max');
-        return this.#set(ExactDecimal.min(ExactDecimal.max(this.#decimal, minDecimal), maxDecimal));
+        return this.#derive(ExactDecimal.min(ExactDecimal.max(this.#decimal, minDecimal), maxDecimal));
     }
 
     clone() {
@@ -152,7 +157,7 @@ export class PrecisionNumber {
     }
 
     dividedBy(value: PrecisionNumberValue) {
-        return this.#set(new BoundedDecimal(this.#decimal).dividedBy(PrecisionNumber.#toDecimal(value)));
+        return this.#derive(new BoundedDecimal(this.#decimal).dividedBy(PrecisionNumber.#toDecimal(value)));
     }
 
     equals(value: PrecisionNumberValue) {
@@ -160,7 +165,7 @@ export class PrecisionNumber {
     }
 
     floor() {
-        return this.#set(this.#decimal.floor());
+        return this.#derive(this.#decimal.floor());
     }
 
     gt(value: PrecisionNumberValue) {
@@ -196,43 +201,27 @@ export class PrecisionNumber {
     }
 
     minus(value: PrecisionNumberValue) {
-        return this.#set(this.#decimal.minus(PrecisionNumber.#toDecimal(value)));
+        return this.#derive(this.#decimal.minus(PrecisionNumber.#toDecimal(value)));
     }
 
     modulo(value: PrecisionNumberValue) {
-        return this.#set(this.#decimal.modulo(PrecisionNumber.#toDecimal(value)));
+        return this.#derive(this.#decimal.modulo(PrecisionNumber.#toDecimal(value)));
     }
 
     negate() {
-        return this.#set(this.#decimal.negated());
+        return this.#derive(this.#decimal.negated());
     }
 
     plus(value: PrecisionNumberValue) {
-        return this.#set(this.#decimal.plus(PrecisionNumber.#toDecimal(value)));
+        return this.#derive(this.#decimal.plus(PrecisionNumber.#toDecimal(value)));
     }
 
     pow(value: PrecisionNumberValue) {
-        return this.#set(new BoundedDecimal(this.#decimal).pow(PrecisionNumber.#toDecimal(value)));
+        return this.#derive(new BoundedDecimal(this.#decimal).pow(PrecisionNumber.#toDecimal(value)));
     }
 
     times(value: PrecisionNumberValue) {
-        return this.#set(this.#decimal.times(PrecisionNumber.#toDecimal(value)));
-    }
-
-    toAbsoluteValue() {
-        return this.clone().absoluteValue();
-    }
-
-    toCeil() {
-        return this.clone().ceil();
-    }
-
-    toClamped(min: PrecisionNumberValue, max: PrecisionNumberValue) {
-        return this.clone().clamp(min, max);
-    }
-
-    toDividedBy(value: PrecisionNumberValue) {
-        return this.clone().dividedBy(value);
+        return this.#derive(this.#decimal.times(PrecisionNumber.#toDecimal(value)));
     }
 
     toFixed(decimalPlaces: number = this.#decimalPlaces, rounding: Decimal.Rounding = this.#rounding) {
@@ -241,44 +230,16 @@ export class PrecisionNumber {
         return (decimal.isZero() ? decimal.absoluteValue() : decimal).toFixed(decimalPlaces);
     }
 
-    toFloor() {
-        return this.clone().floor();
-    }
-
     toJSON() {
         return this.value;
-    }
-
-    toMinus(value: PrecisionNumberValue) {
-        return this.clone().minus(value);
-    }
-
-    toModulo(value: PrecisionNumberValue) {
-        return this.clone().modulo(value);
-    }
-
-    toNegated() {
-        return this.clone().negate();
     }
 
     toNumber() {
         return this.#decimal.toNumber();
     }
 
-    toPlus(value: PrecisionNumberValue) {
-        return this.clone().plus(value);
-    }
-
-    toPow(value: PrecisionNumberValue) {
-        return this.clone().pow(value);
-    }
-
     toString() {
         return this.value;
-    }
-
-    toTimes(value: PrecisionNumberValue) {
-        return this.clone().times(value);
     }
 }
 
