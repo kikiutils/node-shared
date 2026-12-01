@@ -8,6 +8,11 @@ import { joinCjkText } from '../src/string';
 describe('joinCjkText', () => {
     it.for([
         {
+            expected: '',
+            name: 'no parts',
+            parts: [],
+        },
+        {
             expected: '新增 IP 存取規則',
             name: 'a Han character followed by a Latin letter',
             parts: [
@@ -83,6 +88,54 @@ describe('joinCjkText', () => {
             ],
         },
         {
+            expected: 'A 𠀋 1',
+            name: 'a split supplementary-plane Han character between ASCII fragments',
+            parts: [
+                'A',
+                '\uD840',
+                '',
+                '\uDC0B',
+                '1',
+            ],
+        },
+        {
+            expected: 'A 𠀋B',
+            name: 'a split Han character with a letter after the low surrogate in the same part',
+            parts: [
+                'A',
+                '\uD840',
+                '\uDC0BB',
+            ],
+        },
+        {
+            expected: 'A𠀋 1',
+            name: 'a split Han character with a letter before the high surrogate in the same part',
+            parts: [
+                'A\uD840',
+                '\uDC0B',
+                '1',
+            ],
+        },
+        {
+            expected: 'A😀1',
+            name: 'a split emoji between ASCII fragments',
+            parts: [
+                'A',
+                '\uD83D',
+                '\uDE00',
+                '1',
+            ],
+        },
+        {
+            expected: 'A\uD840',
+            name: 'an unmatched high surrogate before empty trailing fragments',
+            parts: [
+                'A',
+                '\uD840',
+                '',
+            ],
+        },
+        {
             expected: '한국어A',
             name: 'Hangul followed by a Latin letter',
             parts: [
@@ -117,6 +170,22 @@ describe('joinCjkText', () => {
                 'IP',
             ],
         },
+        {
+            expected: '新增 IP',
+            name: 'a space already at the joint',
+            parts: [
+                '新增 ',
+                'IP',
+            ],
+        },
+        {
+            expected: '新增\u200BIP',
+            name: 'a zero-width space at the joint',
+            parts: [
+                '新增',
+                '\u200BIP',
+            ],
+        },
     ])('should handle $name', (
         {
             expected,
@@ -125,9 +194,5 @@ describe('joinCjkText', () => {
         { expect },
     ) => {
         expect(joinCjkText(...parts)).toBe(expected);
-    });
-
-    it('should return an empty string without parts', ({ expect }) => {
-        expect(joinCjkText()).toBe('');
     });
 });
