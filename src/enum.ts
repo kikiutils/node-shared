@@ -12,15 +12,14 @@ export function getEnumStringValues<T extends UnknownRecord>(enumObject: T): Arr
     return getEnumValues(enumObject).filter((value): value is Extract<ValueOf<T>, string> => typeof value === 'string');
 }
 
-/**
- * Skips the reverse mappings TypeScript emits for numeric members: numeric keys whose value names a member holding that
- * number. Other numeric keys are kept.
- */
 export function getEnumValues<T extends UnknownRecord>(enumObject: T): Array<ValueOf<T>> {
     return objectKeys(enumObject)
         .filter((key) => {
             const value = enumObject[key];
-            return typeof value !== 'string' || enumObject[value] !== Number(key);
+            if (typeof value !== 'string') return true;
+            const forwardValue = enumObject[value];
+            // TypeScript emits a reverse mapping under the string form of each numeric member.
+            return typeof forwardValue !== 'number' || String(forwardValue) !== key;
         })
         .map((key) => enumObject[key] as ValueOf<T>);
 }

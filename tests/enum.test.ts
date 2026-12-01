@@ -9,6 +9,11 @@ import {
     getEnumValues,
 } from '../src/enum';
 
+enum ComputedEnum {
+    // eslint-disable-next-line ts/prefer-literal-enum-member -- Only computed enum members can evaluate to NaN.
+    Invalid = Number.NaN,
+}
+
 enum MixedEnum {
     Receive = 0,
     Same = 'Same',
@@ -87,6 +92,26 @@ describe('enum value helpers', () => {
             name: 'an object with a numeric key that is not a reverse mapping',
             numbers: [200],
             strings: ['not-found'],
+        },
+        {
+            all: [Number.NaN],
+            input: ComputedEnum,
+            name: 'a computed NaN member',
+            numbers: [Number.NaN],
+            strings: [],
+        },
+        {
+            all: [
+                'Active',
+                1,
+            ],
+            input: {
+                '01': 'Active',
+                'Active': 1,
+            },
+            name: 'an enum-like map with a zero-padded key',
+            numbers: [1],
+            strings: ['Active'],
         },
         {
             all: [],
