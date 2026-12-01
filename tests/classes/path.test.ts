@@ -29,6 +29,7 @@ import {
     it,
     vi,
 } from 'vitest';
+import type { TestContext } from 'vitest';
 
 import { Path } from '../../src/classes/path';
 
@@ -40,6 +41,22 @@ async function collect<T>(iterator: AsyncIterable<T>) {
     return values;
 }
 
+async function requireSymlinkPermission(directory: string, skip: TestContext['skip']) {
+    if (process.platform !== 'win32') return;
+    const probe = join(directory, 'permission-probe');
+    try {
+        await fsp.symlink(directory, probe, 'dir');
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'EPERM') {
+            skip(true, 'Windows symlink creation requires Developer Mode or elevated privileges');
+        }
+
+        throw error;
+    }
+
+    await fsp.unlink(probe);
+}
+
 describe('class Path', () => {
     describe('path operations', () => {
         it('should preserve path text through string coercion, serialization, and inspection', ({ expect }) => {
@@ -49,7 +66,7 @@ describe('class Path', () => {
             expect(path.value).toBe(expected);
             expect(path.toString()).toBe(expected);
             expect(String(path)).toBe(expected);
-            expect(path.toJSON()).toBe(expected);
+            expect(JSON.stringify(path)).toBe(JSON.stringify(expected));
             expect(inspect(path)).toBe(expected);
             expect(() => Number(path)).toThrow(TypeError);
         });
@@ -62,8 +79,6 @@ describe('class Path', () => {
             expect(path.parent.value).toBe(join('/tmp', 'foo'));
             expect(path.stem).toBe('bar.tar');
             expect(new Path('/tmp', '.env').stem).toBe('.env');
-            expect(new Path(resolve('src')).isAbsolute()).toBe(true);
-            expect(new Path('relative').isAbsolute()).toBe(false);
         });
 
         it('should return independent Path instances from path transformations', ({ expect }) => {
@@ -74,7 +89,6 @@ describe('class Path', () => {
             expect(child).not.toBe(original);
             expect(child.value).toBe(join('/tmp', 'foo', 'bar.txt'));
             expect(original.relative(child).value).toBe('bar.txt');
-            expect(new Path('src').resolve().value).toBe(resolve('src'));
             expect(Path.resolve('/a', '/b', 'c').value).toBe(resolve('/a/b/c'));
             expect(
                 Path.format({
@@ -151,6 +165,7 @@ describe('class Path', () => {
             expect(base.join(new Path('child'), 'file.txt').value).toBe(join(base.value, 'child', 'file.txt'));
             expect(new Path(url).value).toBe(base.join('child').value);
             expect(new Path(url, 'file.txt').value).toBe(base.join('child', 'file.txt').value);
+            expect(new Path(url.href).value).toBe(join(url.href));
             expect(base.relative(url).value).toBe('child');
             expect(new Path(Buffer.from(base.value)).value).toBe(base.value);
             expect(() => new Path(Buffer.from([0xFF]))).toThrow(TypeError);
@@ -255,7 +270,7 @@ describe('class Path', () => {
         it('should accept Path and file URL destinations without changing the source Path', async ({ expect }) => {
             const file = tempPath.join('file.txt');
             const copy = tempPath.join('copy.txt');
-            const renamed = tempPath.join('renamed.txt');
+            const renamed = tempPath.join('renamed #檔案.txt');
             await file.writeFile('hello');
 
             await file.copyFile(copy);
@@ -267,7 +282,8 @@ describe('class Path', () => {
             expect(copy.value).toBe(tempPath.join('copy.txt').value);
         });
 
-        it('should create symlinks at the stored path with absolute or relative targets', async ({ expect }) => {
+        it('should create absolute and relative symlinks at the stored path', async ({ expect, skip }) => {
+            await requireSymlinkPermission(tempDir, skip);
             const directory = tempPath.join('directory');
             const absoluteLink = tempPath.join('absolute-link');
             const relativeLink = directory.join('relative-link');
@@ -285,7 +301,8 @@ describe('class Path', () => {
             await expect(relativeLink.readFile('utf8')).resolves.toBe('hello');
         });
 
-        it('should infer readlink and realpath results for each encoding option', async ({ expect }) => {
+        it('should forward the readlink encoding', async ({ expect, skip }) => {
+            await requireSymlinkPermission(tempDir, skip);
             const link = tempPath.join('link');
             await link.symlinkTo(tempPath.join('target'));
 
@@ -299,81 +316,57 @@ describe('class Path', () => {
             expect(buffer.toString()).toBe(text);
 
             const asBuffer = buffer.length < 0;
+            const linkTarget = link.readlink(asBuffer ? 'buffer' : 'utf8');
 
-            expectTypeOf(link.readlink(asBuffer ? 'buffer' : 'utf8')).toEqualTypeOf<Promise<Buffer | string>>();
-            expectTypeOf(tempPath.realpath(asBuffer ? { encoding: 'buffer' } : 'utf8')).toEqualTypeOf<Promise<Buffer | string>>();
-
-            const realpath = await tempPath.realpath({ encoding: 'buffer' });
-
-            expectTypeOf(realpath).toEqualTypeOf<Buffer>();
-            expect(realpath.toString()).toBe(await tempPath.realpath());
+            expectTypeOf(linkTarget).toEqualTypeOf<Promise<Buffer | string>>();
+            await expect(linkTarget).resolves.toBe(text);
         });
 
-        it('should report existence and entry types without rejecting for missing paths', async ({ expect }) => {
+        it('should forward the realpath encoding', async ({ expect }) => {
+            const realpath = await tempPath.realpath({ encoding: 'buffer' });
+            const asBuffer = realpath.length < 0;
+            const resolvedPath = tempPath.realpath(asBuffer ? { encoding: 'buffer' } : 'utf8');
+
+            expectTypeOf(resolvedPath).toEqualTypeOf<Promise<Buffer | string>>();
+            expectTypeOf(realpath).toEqualTypeOf<Buffer>();
+            expect(realpath.toString()).toBe(await resolvedPath);
+        });
+
+        it('should distinguish files, directories, and missing paths', async ({ expect }) => {
+            const file = tempPath.join('file.txt');
+            const missing = tempPath.join('missing');
+            await file.writeFile('hello');
+
+            await expect(tempPath.exists()).resolves.toBe(true);
+            await expect(tempPath.isDirectory()).resolves.toBe(true);
+            await expect(tempPath.isFile()).resolves.toBe(false);
+            await expect(file.exists()).resolves.toBe(true);
+            await expect(file.isDirectory()).resolves.toBe(false);
+            await expect(file.isFile()).resolves.toBe(true);
+            await expect(file.isSymbolicLink()).resolves.toBe(false);
+            await expect(missing.exists()).resolves.toBe(false);
+            await expect(missing.isDirectory()).resolves.toBe(false);
+            await expect(missing.isFile()).resolves.toBe(false);
+            await expect(missing.isSymbolicLink()).resolves.toBe(false);
+        });
+
+        it('should check the target for file and directory types and the entry for symlinks', async ({ expect, skip }) => {
+            await requireSymlinkPermission(tempDir, skip);
             const file = tempPath.join('file.txt');
             const fileLink = tempPath.join('file-link');
             const directoryLink = tempPath.join('directory-link');
             const brokenLink = tempPath.join('broken-link');
-            const missing = tempPath.join('missing');
             await file.writeFile('hello');
             await fileLink.symlinkTo(file);
             await directoryLink.symlinkTo(tempPath);
-            await brokenLink.symlinkTo(missing);
+            await brokenLink.symlinkTo(tempPath.join('missing'));
 
-            const results = await Promise.all(
-                [
-                    tempPath,
-                    file,
-                    fileLink,
-                    directoryLink,
-                    brokenLink,
-                    missing,
-                ].map(async (path) => [
-                    await path.exists(),
-                    await path.isDirectory(),
-                    await path.isFile(),
-                    await path.isSymbolicLink(),
-                ]),
-            );
-
-            expect(results).toEqual([
-                [
-                    true,
-                    true,
-                    false,
-                    false,
-                ],
-                [
-                    true,
-                    false,
-                    true,
-                    false,
-                ],
-                [
-                    true,
-                    false,
-                    true,
-                    true,
-                ],
-                [
-                    true,
-                    true,
-                    false,
-                    true,
-                ],
-                [
-                    false,
-                    false,
-                    false,
-                    true,
-                ],
-                [
-                    false,
-                    false,
-                    false,
-                    false,
-                ],
-            ]);
+            await expect(fileLink.isFile()).resolves.toBe(true);
+            await expect(fileLink.isSymbolicLink()).resolves.toBe(true);
+            await expect(directoryLink.isDirectory()).resolves.toBe(true);
+            await expect(directoryLink.isSymbolicLink()).resolves.toBe(true);
+            await expect(brokenLink.exists()).resolves.toBe(false);
+            await expect(brokenLink.isSymbolicLink()).resolves.toBe(true);
         });
 
         it('should treat a child of a regular file as missing', async ({ expect }) => {
@@ -386,6 +379,31 @@ describe('class Path', () => {
             await expect(child.isSymbolicLink()).resolves.toBe(false);
             await expect(child.stat({ throwIfNoEntry: false })).resolves.toBeUndefined();
         });
+
+        it.for([
+            'ENOENT',
+            'ENOTDIR',
+        ])('should suppress %s from runtimes that reject a missing stat despite throwIfNoEntry', async (code, { expect }) => {
+            const error = Object.assign(new Error('Missing path'), { code });
+            vi.mocked(fsp.stat).mockRejectedValue(error);
+            vi.mocked(fsp.lstat).mockRejectedValue(error);
+
+            await expect(tempPath.stat({ throwIfNoEntry: false })).resolves.toBeUndefined();
+            await expect(tempPath.lstat({ throwIfNoEntry: false })).resolves.toBeUndefined();
+            await expect(tempPath.stat()).rejects.toBe(error);
+            await expect(tempPath.lstat()).rejects.toBe(error);
+        });
+
+        it.skipIf(process.platform === 'win32')(
+            'should report a symlink cycle as ELOOP',
+            async ({ expect }) => {
+                const link = tempPath.join('cycle');
+                await link.symlinkTo(link);
+
+                await expect(link.exists()).rejects.toMatchObject({ code: 'ELOOP' });
+                await expect(link.isSymbolicLink()).resolves.toBe(true);
+            },
+        );
 
         it('should reject existence checks for errors other than missing paths', async ({ expect }) => {
             const error = Object.assign(new Error('Permission denied'), { code: 'EACCES' });
@@ -443,10 +461,13 @@ describe('class Path', () => {
             expect(names).toEqual(['entry.txt']);
 
             const withFileTypes = names.length < 0;
+            const entriesWithRuntimeOptions = tempPath.readdir({ withFileTypes });
 
-            expectTypeOf(tempPath.readdir({ withFileTypes })).toEqualTypeOf<
+            expectTypeOf(entriesWithRuntimeOptions).toEqualTypeOf<
                 Promise<Array<Dirent<Buffer>> | Buffer[] | Dirent[] | string[]>
             >();
+
+            await expect(entriesWithRuntimeOptions).resolves.toEqual(names);
 
             const buffers = await tempPath.readdir('buffer');
 

@@ -14,13 +14,12 @@ type DropFirstParameters<T extends (...args: never) => unknown> = Parameters<T> 
 /** `file:` URL objects are converted to file system paths, while `file:` strings are plain path text. */
 export type PathLike = fs.PathLike | Path;
 
-/** Narrowed to the options Node.js accepts at runtime. */
 export type PathWatchOptions = Omit<fsp.WatchOptions, 'encoding' | 'overflow'> & {
     encoding?: BufferEncoding;
     overflow?: 'error' | 'ignore';
 };
 
-/** Immutable: file operations never update the stored path, including after a successful rename. */
+/** Renaming a file leaves its `Path` pointing to the original location. */
 export class Path {
     readonly #value: string;
 
@@ -36,9 +35,6 @@ export class Path {
         return this.dirname();
     }
 
-    /**
-     * The final path component without its last extension; a leading dot does not start one, so `.env` stays whole.
-     */
     get stem() {
         return nodePath.parse(this.#value).name;
     }
@@ -51,10 +47,7 @@ export class Path {
         return new Path(nodePath.format(pathObject));
     }
 
-    /**
-     * Joins the segments before resolving, so unlike Node.js `path.resolve`, later absolute segments do not reset the
-     * path.
-     */
+    /** Later absolute segments are appended before the result is resolved. */
     static resolve(...paths: PathLike[]) {
         return new Path(...paths).resolve();
     }
@@ -116,11 +109,7 @@ export class Path {
         return this.#value;
     }
 
-    /**
-     * Replaces the last extension of the final path component.
-     *
-     * @param extension - Includes its leading dot; an empty string removes the extension.
-     */
+    /** An empty string removes the last extension. */
     withExtension(extension: string) {
         if (extension && (!extension.startsWith('.') || extension === '.' || this.#hasSeparator(extension))) {
             throw new TypeError(`Invalid extension: ${extension}`);
@@ -187,7 +176,7 @@ export class Path {
         return await this.stat({ throwIfNoEntry: false }) !== undefined;
     }
 
-    /** The stored path is bound as `cwd`; relative patterns yield paths relative to it. */
+    /** String matches for relative patterns are relative to this path. */
     glob(
         pattern: readonly string[] | string,
         options?: Omit<fs.GlobOptionsWithoutFileTypes, 'cwd'>,
@@ -296,7 +285,7 @@ export class Path {
             withFileTypes: true;
         },
     ): Promise<fs.Dirent[]>;
-    /** Bun returns entries without `name` or `isFile()`. */
+    /** Bun returns buffers here. */
     readdir(
         options: {
             encoding: 'buffer';
@@ -408,10 +397,7 @@ export class Path {
         return await readStats(fsp.stat, this.#value, opts);
     }
 
-    /**
-     * Creates the stored path as a symbolic link to `target`; a relative target resolves from the link's directory, and
-     * `type` only applies on Windows.
-     */
+    /** Relative targets resolve from the link's directory. */
     async symlinkTo(target: PathLike, type?: 'dir' | 'file' | 'junction' | null) {
         return await fsp.symlink(toPathString(target), this.#value, type);
     }
