@@ -15,7 +15,7 @@ import {
     timingSafeEqualStrings,
 } from '../src/crypto-hash';
 
-describe.each([
+it.for([
     {
         expected: '098f6bcd4621d373cade4e832627b4f6',
         hash: cryptoMd5,
@@ -46,26 +46,29 @@ describe.each([
         hash: cryptoSha3512,
         name: 'cryptoSha3512',
     },
-])(
-    '$name',
-    ({ expected, hash }) => {
-        it('should produce the known hexadecimal digest', ({ expect }) => {
-            expect(hash('test')).toBe(expected);
-        });
-    },
-);
+])('$name should produce the known hexadecimal digest', ({ expected, hash }, { expect }) => {
+    expect(hash('test')).toBe(expected);
+});
 
 describe('crypto hash input and output handling', () => {
+    const bytes = Buffer.from('!test!');
     const expected = '098f6bcd4621d373cade4e832627b4f6';
 
-    it('should accept a byte view without hashing bytes outside its offset and length', ({ expect }) => {
-        expect(cryptoMd5(Buffer.from('!test!').subarray(1, 5))).toBe(expected);
-    });
-
-    it('should hash an ArrayBuffer, which Node hash functions reject directly', ({ expect }) => {
-        const bytes = Buffer.from('test');
-
-        expect(cryptoMd5(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))).toBe(expected);
+    it.for([
+        {
+            input: bytes.subarray(1, 5),
+            name: 'a Buffer view with an offset',
+        },
+        {
+            input: new DataView(bytes.buffer, bytes.byteOffset + 1, 4),
+            name: 'a DataView with an offset',
+        },
+        {
+            input: bytes.buffer.slice(bytes.byteOffset + 1, bytes.byteOffset + 5),
+            name: 'an ArrayBuffer',
+        },
+    ])('should hash the bytes in $name', ({ input }, { expect }) => {
+        expect(cryptoMd5(input)).toBe(expected);
     });
 
     it('should use the requested output encoding', ({ expect }) => {
@@ -106,6 +109,11 @@ describe('timingSafeEqualStrings', () => {
             // Equal UTF-8 byte lengths but different UTF-16 lengths.
             a: 'é',
             b: 'ab',
+            expected: false,
+        },
+        {
+            a: 'é',
+            b: 'e\u0301',
             expected: false,
         },
     ])('should compare $a and $b by their UTF-8 bytes without throwing', (

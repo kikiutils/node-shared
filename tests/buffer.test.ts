@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { runInNewContext } from 'node:vm';
 
 import {
     describe,
@@ -14,8 +15,16 @@ describe('toBuffer', () => {
         expect(await toBuffer(input)).toBe(input);
     });
 
-    it('should share ArrayBuffer memory in both directions', async ({ expect }) => {
-        const input = new ArrayBuffer(2);
+    it.for([
+        {
+            input: new ArrayBuffer(2),
+            realm: 'current',
+        },
+        {
+            input: runInNewContext('new ArrayBuffer(2)') as ArrayBuffer,
+            realm: 'another',
+        },
+    ])('should share ArrayBuffer memory in both directions from $realm realm', async ({ input }, { expect }) => {
         const bytes = new Uint8Array(input);
         bytes.set([
             10,
@@ -37,15 +46,22 @@ describe('toBuffer', () => {
         expect(bytes[1]).toBe(40);
     });
 
-    it('should preserve the offset and length of a shared Uint8Array view', async ({ expect }) => {
-        const bytes = new Uint8Array([
-            10,
-            20,
-            30,
-            40,
-            50,
-        ]);
-
+    it.for([
+        {
+            bytes: new Uint8Array([
+                10,
+                20,
+                30,
+                40,
+                50,
+            ]),
+            realm: 'current',
+        },
+        {
+            bytes: runInNewContext('new Uint8Array([10, 20, 30, 40, 50])') as Uint8Array,
+            realm: 'another',
+        },
+    ])('should preserve the offset and length of a shared Uint8Array view from $realm realm', async ({ bytes }, { expect }) => {
         const input = bytes.subarray(1, 4);
 
         const result = await toBuffer(input);

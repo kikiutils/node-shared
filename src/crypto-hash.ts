@@ -11,10 +11,7 @@ export interface CryptoHashFunction {
     (data: BinaryLike, outputEncoding: 'buffer' | BufferEncoding): Buffer<ArrayBuffer> | string;
 }
 
-/**
- * A length mismatch returns early, so use it only for values whose length is not secret, such as digests, MACs, and
- * fixed-format tokens.
- */
+/** Use with values whose byte length is public since a length mismatch returns early. */
 export function timingSafeEqualStrings(a: string, b: string) {
     const aBytes = Buffer.from(a);
     const bBytes = Buffer.from(b);
