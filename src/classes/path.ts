@@ -25,7 +25,7 @@ export class Path {
     readonly #value: string;
 
     constructor(...paths: PathLike[]) {
-        this.#value = nodePath.join(...paths.map(toPathString));
+        this.#value = paths.length === 1 ? nodePath.join(toPathString(paths[0]!)) : nodePath.join(...paths.map(toPathString));
     }
 
     #hasSeparator(value: string) {
