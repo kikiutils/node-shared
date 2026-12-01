@@ -1,5 +1,50 @@
 # Changelog
 
+## v24.0.2
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v24.0.1...v24.0.2)
+
+### 🔥 Performance
+
+- **string:** Check fragment boundaries when joining CJK text ([5befedc](https://github.com/kikiutils/node-shared/commit/5befedc))
+- **math:** Reuse rounded decimal values during cloning and formatting ([045872f](https://github.com/kikiutils/node-shared/commit/045872f))
+- **logger:** Reduce overhead in level checks and Node output ([5dba62d](https://github.com/kikiutils/node-shared/commit/5dba62d))
+- **path:** Skip the intermediate array for single-path construction ([15e3c74](https://github.com/kikiutils/node-shared/commit/15e3c74))
+
+### 🩹 Fixes
+
+- **math:** Preserve significant digits when rounding percentages ([1a6f5f7](https://github.com/kikiutils/node-shared/commit/1a6f5f7))
+- **buffer:** Handle cross-realm binary inputs in conversion and MIME detection ([8df5f62](https://github.com/kikiutils/node-shared/commit/8df5f62))
+- **string:** Recognize CJK surrogate pairs split across fragments ([3f045be](https://github.com/kikiutils/node-shared/commit/3f045be))
+- **enum:** Match reverse mappings by their canonical numeric key ([a3397bd](https://github.com/kikiutils/node-shared/commit/a3397bd))
+- **env:** Require an own property for environment lookups ([566153c](https://github.com/kikiutils/node-shared/commit/566153c))
+- **time:** Recognize NaN abort reasons when cancelling a delay ([80784d5](https://github.com/kikiutils/node-shared/commit/80784d5))
+
+### 💅 Refactors
+
+- **datetime:** Share date range calculations by calendar unit ([1e2ba66](https://github.com/kikiutils/node-shared/commit/1e2ba66))
+- **build:** Skip placeholder files when verifying package exports ([f3e0c3e](https://github.com/kikiutils/node-shared/commit/f3e0c3e))
+
+### 📖 Documentation
+
+- Clarify runtime requirements and package export resolution ([84c14cd](https://github.com/kikiutils/node-shared/commit/84c14cd))
+
+### 🏡 Chore
+
+- Upgrade deps ([74f7ed6](https://github.com/kikiutils/node-shared/commit/74f7ed6))
+- Upgrade deps ([f9e5af1](https://github.com/kikiutils/node-shared/commit/f9e5af1))
+
+### ✅ Tests
+
+- **logger:** Verify local-day rotation and pending stream writes ([eb3140e](https://github.com/kikiutils/node-shared/commit/eb3140e))
+- **storage:** Verify atomic Redis reads and LRU expiry behavior ([24e7d9e](https://github.com/kikiutils/node-shared/commit/24e7d9e))
+- **path:** Cover symlink errors and await filesystem operations ([63b1c8a](https://github.com/kikiutils/node-shared/commit/63b1c8a))
+- **web:** Cover clipboard failures, redirects and scroll restoration ([79bb14e](https://github.com/kikiutils/node-shared/commit/79bb14e))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v24.0.1
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v24.0.0...v24.0.1)

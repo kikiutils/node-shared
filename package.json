@@ -1,7 +1,7 @@
 {
   "name": "@kikiutils/shared",
   "type": "module",
-  "version": "24.0.1",
+  "version": "24.0.2",
   "description": "Modular utilities for TypeScript, including hashing, logging, dates, precise math, storage helpers, and Vue/web helpers. Each module is imported by its own subpath and needs only its own peer dependencies. ESM only.",
   "author": "kiki-kanri",
   "license": "MIT",
