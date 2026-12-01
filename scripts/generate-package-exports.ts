@@ -7,7 +7,6 @@ import {
 } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import {
-    dirname,
     join,
     relative,
 } from 'node:path';
@@ -157,16 +156,7 @@ async function verifyExports(
     const directory = await mkdtemp(join(tmpdir(), `${probePackageName}-`));
     try {
         const packageDirectory = join(directory, 'node_modules', probePackageName);
-        const files = [...modules].flatMap((moduleName) => [
-            `dist/${moduleName}.js`,
-            `dist/${moduleName}.d.ts`,
-        ]);
-
-        await Promise.all(files.map(async (file) => {
-            await mkdir(dirname(join(packageDirectory, file)), { recursive: true });
-            await writeFile(join(packageDirectory, file), '');
-        }));
-
+        await mkdir(packageDirectory, { recursive: true });
         await writeFile(
             join(packageDirectory, 'package.json'),
             JSON.stringify({
