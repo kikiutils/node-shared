@@ -5,7 +5,7 @@ export async function delay(ms: number, signal?: AbortSignal): Promise<void> {
     try {
         await delayOrThrow(ms, signal);
     } catch (error) {
-        if (!signal?.aborted || error !== signal.reason) throw error;
+        if (!signal?.aborted || !Object.is(error, signal.reason)) throw error;
     }
 }
 

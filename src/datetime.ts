@@ -4,7 +4,6 @@ import { EnhancedDate } from './classes/enhanced-date';
 
 export type DateRangeType = 'lastMonth' | 'lastWeek' | 'thisMonth' | 'thisWeek' | 'today' | 'yesterday';
 
-/** Formats in the system time zone unless configured through date-fns options. */
 export function formatDate(
     date: dateFns.DateArg<Date>,
     format: string = 'yyyy-MM-dd HH:mm:ss',
@@ -13,7 +12,7 @@ export function formatDate(
     return dateFns.format(date, format, options);
 }
 
-/** An invalid date still throws, as date-fns `format` does. */
+/** Invalid dates propagate the formatter's error. */
 export function formatOptionalDate(
     date: dateFns.DateArg<Date> | null | undefined,
     format?: string,
@@ -22,11 +21,12 @@ export function formatOptionalDate(
     return date === null || date === undefined ? '' : formatDate(date, format, options);
 }
 
-/** Calendar ranges in the system time zone, so days across daylight saving changes are not 24 hours long. */
+/** Calendar boundaries follow the system time zone, including daylight saving transitions. */
 export function getDateRangeFromDate(
     date: Date,
     type: DateRangeType,
     options?: {
+        /** Return the next period's start as an exclusive end. */
         setEndDateToNextDayStart?: boolean;
         weekStartsOn?: dateFns.Day;
     },
@@ -54,8 +54,7 @@ export function getDateRangeFromDate(
         default: throw new TypeError(`Unsupported date range type: ${type}`);
     }
 
-    // Deriving the inclusive end from the next period's start keeps a repeated daylight-saving hour at the end of
-    // the range, which a local `23:59:59.999` would resolve to its first occurrence.
+    // Subtracting a millisecond keeps a repeated daylight-saving hour at the end of the range.
     return {
         endDate: options?.setEndDateToNextDayStart ? nextStartDate : nextStartDate.subMilliseconds(1),
         startDate,

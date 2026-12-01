@@ -97,7 +97,7 @@ describe('getDateRangeFromDate', () => {
         expect(result.startDate).not.toBe(result.endDate);
         expect(result.startDate.getTime()).toBe(start.getTime());
         expect(result.endDate.getTime()).toBe(end.getTime());
-        result.startDate.addDays(1);
+        result.startDate.setDate(result.startDate.getDate() + 1);
 
         expect(input.getTime()).toBe(originalTime);
         expect(result.endDate.getTime()).toBe(end.getTime());
@@ -148,7 +148,7 @@ describe('getDateRangeFromDate', () => {
         expect(result.endDate.getTime()).toBe(new Date(2024, 2, 1).getTime());
     });
 
-    // Run under a zone with daylight saving transitions (see the `test` script) to cover repeated and skipped hours.
+    // The Santiago run in the test script covers repeated and skipped midnights.
     describe.for([
         new Date(2023, 6, 1, 12),
         new Date(2024, 3, 6, 12),
@@ -195,6 +195,17 @@ describe('getDateRangeFromDate', () => {
     it('should reject an unsupported range type', ({ expect }) => {
         // @ts-expect-error Exercise the runtime guard beyond the DateRangeType union.
         expect(() => getDateRangeFromDate(new Date(2023, 6, 1), 'invalid')).toThrow(TypeError);
+    });
+
+    it.for([
+        'today',
+        'thisWeek',
+        'thisMonth',
+    ] as const)('should keep both $0 boundaries invalid for an invalid input date', (type, { expect }) => {
+        const { endDate, startDate } = getDateRangeFromDate(new Date(Number.NaN), type);
+
+        expect(startDate.getTime()).toBeNaN();
+        expect(endDate.getTime()).toBeNaN();
     });
 });
 

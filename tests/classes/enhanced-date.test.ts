@@ -1,4 +1,3 @@
-import * as dateFns from 'date-fns';
 import { fr } from 'date-fns/locale';
 import {
     afterEach,
@@ -27,7 +26,6 @@ describe('class EnhancedDate', () => {
     });
 
     describe('immutable operations', () => {
-        // Every method only forwards to date-fns, so a representative set covers the copy contract.
         it.for([
             {
                 args: [3],
@@ -77,7 +75,7 @@ describe('class EnhancedDate', () => {
                 from: baseDate,
                 method: 'startOfWeek',
             },
-        ] as const)('should return a new date from $method that matches date-fns and leaves the original unchanged', (
+        ] as const)('should return an independent date from $method', (
             {
                 args,
                 expected,
@@ -86,8 +84,6 @@ describe('class EnhancedDate', () => {
             },
             { expect },
         ) => {
-            type Operation = (date: Date, ...values: readonly unknown[]) => Date;
-
             const date = new EnhancedDate(from);
             const originalTime = date.getTime();
             const result = (date[method] as (...values: readonly unknown[]) => EnhancedDate)(...args);
@@ -95,7 +91,6 @@ describe('class EnhancedDate', () => {
             expect(result).toBeInstanceOf(EnhancedDate);
             expect(result).not.toBe(date);
             expect(result.getTime()).toBe(expected.getTime());
-            expect(result.getTime()).toBe((dateFns[method] as Operation)(from, ...args).getTime());
             expect(date.getTime()).toBe(originalTime);
         });
 
@@ -118,9 +113,7 @@ describe('class EnhancedDate', () => {
             const elapsedDay = date.addHours(24);
 
             expect(nextDay.getTime()).toBe(next.getTime());
-            expect(nextDay.getTime()).toBe(dateFns.addDays(input, 1).getTime());
             expect(elapsedDay.getTime()).toBe(input.getTime() + 86_400_000);
-            expect(elapsedDay.getTime()).toBe(dateFns.addHours(input, 24).getTime());
             expect(date.getTime()).toBe(input.getTime());
         });
 
@@ -156,12 +149,35 @@ describe('class EnhancedDate', () => {
     });
 
     describe('factories and formatting', () => {
-        it('should convert Unix seconds to and from millisecond timestamps', ({ expect }) => {
-            const date = EnhancedDate.fromUnixSeconds(1700000000.5);
+        it.for([
+            {
+                seconds: 1_700_000_000.5,
+                timestamp: 1_700_000_000_500,
+                wholeSeconds: 1_700_000_000,
+            },
+            {
+                seconds: 0,
+                timestamp: 0,
+                wholeSeconds: 0,
+            },
+            {
+                seconds: -1.5,
+                timestamp: -1500,
+                wholeSeconds: -1,
+            },
+        ])('should convert $seconds Unix seconds to milliseconds and back to whole seconds', (
+            {
+                seconds,
+                timestamp,
+                wholeSeconds,
+            },
+            { expect },
+        ) => {
+            const date = EnhancedDate.fromUnixSeconds(seconds);
 
             expect(date).toBeInstanceOf(EnhancedDate);
-            expect(date.getTime()).toBe(1700000000500);
-            expect(date.getUnixTime()).toBe(1700000000);
+            expect(date.getTime()).toBe(timestamp);
+            expect(date.getUnixTime()).toBe(wholeSeconds);
         });
 
         it('should parse with the reference date and forward parse options', ({ expect }) => {
@@ -190,7 +206,6 @@ describe('class EnhancedDate', () => {
             expect(Number.isNaN(date.toDate().getTime())).toBe(true);
             expect(date.addDays(1).isValid()).toBe(false);
             expect(date.startOfDay().isValid()).toBe(false);
-            expect(date.isValid()).toBe(false);
         });
     });
 

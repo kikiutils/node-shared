@@ -87,11 +87,14 @@ describe.for([
 });
 
 describe('delay', () => {
-    it('should resolve on abort without keeping the timer', async ({ expect }) => {
+    it.for([
+        new Error('Canceled'),
+        Number.NaN,
+    ])('should resolve on abort with reason %s without keeping the timer', async (reason, { expect }) => {
         const controller = new AbortController();
         const promise = delay(1000, controller.signal);
 
-        controller.abort(new Error('Canceled'));
+        controller.abort(reason);
 
         await expect(promise).resolves.toBeUndefined();
         expect(vi.getTimerCount()).toBe(0);

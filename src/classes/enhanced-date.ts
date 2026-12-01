@@ -1,13 +1,8 @@
 import * as dateFns from 'date-fns';
 
-/**
- * `differenceIn*` methods return this date minus the other date. Arithmetic and `startOf*` / `endOf*` methods return a
- * new `EnhancedDate`, and month and year arithmetic clamps to the destination month's last day; native setters such as
- * `setDate()` still mutate in place and overflow into the next month.
- */
+/** Arithmetic and boundary methods return independent dates. Month and year arithmetic clamps to the last day. */
 export class EnhancedDate extends Date {
-    // A subclass binds the `Date` it extends when the module loads; reading the clock through the global `Date` at call
-    // time keeps it in step with fake timers that replace that global.
+    // Fake timers replace the global Date after this class has bound its base constructor.
     constructor(...args: [] | [value: Date | number | string] | [year: number, monthIndex: number, date?: number, hours?: number, minutes?: number, seconds?: number, milliseconds?: number]) {
         if (args.length === 0) super(Date.now());
         else if (args.length === 1) super(args[0]);
@@ -30,7 +25,7 @@ export class EnhancedDate extends Date {
         return new EnhancedDate(dateFns.endOfYesterday(options));
     }
 
-    /** Parses a date with a date-fns pattern; `referenceDate` supplies the fields the pattern does not contain. */
+    /** A day/month pattern uses the year of `referenceDate`. */
     static fromFormat(
         value: string,
         pattern: string,
@@ -48,12 +43,12 @@ export class EnhancedDate extends Date {
         return new EnhancedDate(seconds * 1000);
     }
 
-    /** Returns the latest date, or `Invalid Date` if the array is empty or contains an invalid date. */
+    /** An empty array or an invalid date produces `Invalid Date`. */
     static max(dates: Array<Date | number>, options?: dateFns.MaxOptions) {
         return new EnhancedDate(dateFns.max(dates, options));
     }
 
-    /** Returns the earliest date, or `Invalid Date` if the array is empty or contains an invalid date. */
+    /** An empty array or an invalid date produces `Invalid Date`. */
     static min(dates: Array<Date | number>, options?: dateFns.MinOptions) {
         return new EnhancedDate(dateFns.min(dates, options));
     }
