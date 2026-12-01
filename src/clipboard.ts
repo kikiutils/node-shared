@@ -1,9 +1,6 @@
-/**
- * Requires a secure context and, in most browsers, user activation.
- *
- * @param blob - Its MIME type is the clipboard format; browsers only write supported types such as `text/plain` or
- * `image/png`, so an untyped blob resolves to `false`.
- */
+// Clipboard writes require a secure context and may require user activation.
+
+/** The browser must support the blob's MIME type for clipboard writes. */
 export async function copyBlobToClipboard(blob: Blob, options?: ClipboardItemOptions) {
     try {
         await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob }, options)]);
@@ -13,7 +10,6 @@ export async function copyBlobToClipboard(blob: Blob, options?: ClipboardItemOpt
     }
 }
 
-/** Requires a secure context and, in most browsers, user activation. */
 export async function copyTextToClipboard(text: string) {
     try {
         await navigator.clipboard.writeText(text);

@@ -16,20 +16,16 @@ export function appendRedirectParamToUrl(url: string, redirectPath: string) {
     return `${base}?${searchParams.toString()}${fragment}`;
 }
 
-/**
- * Returns the browser-resolved form so the navigation target is exactly what was checked. `fallback` is returned
- * unvalidated.
- */
+/** A caller-supplied `fallback` is returned without validation. */
 export function normalizeRedirectPath(value: unknown, fallback = '/') {
     return toSafeRedirectPath(Array.isArray(value) ? value[0] : value) ?? fallback;
 }
 
-// Parsing the way browsers do, instead of rejecting known-dangerous characters, also covers what parsers rewrite:
-// `\` becomes `/` in the path, and tabs and line breaks are removed anywhere.
 function toSafeRedirectPath(value: unknown) {
     if (typeof value !== 'string' || !value.startsWith('/')) return;
     let url: URL;
     try {
+        // Browsers treat backslashes as slashes in paths and remove tabs and line breaks before resolving.
         url = new URL(value, redirectPathBaseOrigin);
     } catch {
         // A `//` prefix makes the rest a host, which can fail to parse.

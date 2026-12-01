@@ -40,16 +40,21 @@ afterEach(() => {
 });
 
 describe('appendRedirectParamFromCurrentLocationToUrl', () => {
-    it('should forward the full current path and return the generated URL', ({ expect }) => {
-        const result = appendRedirectParamFromCurrentLocationToUrl('/login');
+    it.for([
+        {
+            expected: '/login?redirect=%2Fprofile%3Ftab%3Dsettings%23section',
+            name: 'the current path, query and fragment',
+            search: '?tab=settings',
+        },
+        {
+            expected: '/login?redirect=%2Fprofile%3Fq%3Da%5Cb%23section',
+            name: 'a backslash in the current query',
+            search: '?q=a\\b',
+        },
+    ])('should keep $name in the redirect', ({ expected, search }, { expect }) => {
+        window.location.search = search;
 
-        expect(result).toBe('/login?redirect=%2Fprofile%3Ftab%3Dsettings%23section');
-    });
-
-    it('should keep a backslash in the current query instead of rejecting the redirect', ({ expect }) => {
-        window.location.search = '?q=a\\b';
-
-        expect(appendRedirectParamFromCurrentLocationToUrl('/login')).toBe('/login?redirect=%2Fprofile%3Fq%3Da%5Cb%23section');
+        expect(appendRedirectParamFromCurrentLocationToUrl('/login')).toBe(expected);
     });
 
     it.for([

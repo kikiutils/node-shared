@@ -4,14 +4,10 @@ import {
     it,
     vi,
 } from 'vitest';
-import {
-    ref,
-    shallowRef,
-} from 'vue';
+import { shallowRef } from 'vue';
 
 import { usePreserveScroll } from '../src/vue';
 
-// Hoisted state is required by the module mock factories.
 const lifecycleCallbacks = vi.hoisted(() => ({
     activated: [] as Array<() => void>,
     beforeRouteLeave: [] as Array<() => void>,
@@ -45,7 +41,6 @@ describe('usePreserveScroll', () => {
             scrollTop: 34,
         };
 
-        // Only scroll offsets are consumed; shallowRef preserves the fixture identity.
         const containerRef = shallowRef(element as HTMLElement);
 
         usePreserveScroll(containerRef);
@@ -62,19 +57,20 @@ describe('usePreserveScroll', () => {
         expect(element.scrollTop).toBe(34);
     });
 
-    it('should tolerate a missing container while saving and restoring scroll', ({ expect }) => {
-        const containerRef = ref<HTMLElement | null>(null);
-
-        usePreserveScroll(containerRef);
-
-        lifecycleCallbacks.beforeRouteLeave[0]!();
-        lifecycleCallbacks.activated[0]!();
-
-        // Saving with no element resets the offsets used by a later activation.
+    it('should skip restoration without a container and reset the saved offsets when leaving without one', ({ expect }) => {
         const element = {
             scrollLeft: 12,
             scrollTop: 34,
         };
+
+        const containerRef = shallowRef<HTMLElement | null>(element as HTMLElement);
+
+        usePreserveScroll(containerRef);
+
+        lifecycleCallbacks.beforeRouteLeave[0]!();
+        containerRef.value = null;
+        lifecycleCallbacks.beforeRouteLeave[0]!();
+        lifecycleCallbacks.activated[0]!();
 
         containerRef.value = element as HTMLElement;
         lifecycleCallbacks.activated[0]!();

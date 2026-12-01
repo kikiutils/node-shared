@@ -1,8 +1,7 @@
 import { appendRedirectParamToUrl } from './url';
 
 export function appendRedirectParamFromCurrentLocationToUrl(url: string) {
-    // Leading slashes are collapsed because a `//` prefix would be read as a host; this keeps 401 redirects working
-    // on malformed links such as `https://app//orders`.
+    // The redirect parser treats a leading `//` as a host.
     const pathname = window.location.pathname.replace(/^\/{2,}/, '/');
     const currentPath = `${pathname}${window.location.search}${window.location.hash}`;
     return appendRedirectParamToUrl(url, currentPath);

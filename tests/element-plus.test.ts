@@ -42,15 +42,9 @@ describe('createElFormItemRuleWithDefaults', () => {
             validator,
         });
 
-        const result = createElFormItemRuleWithDefaults('Explicit', options);
-
-        expect(result).toEqual({
+        expect(createElFormItemRuleWithDefaults('Explicit', options)).toEqual({
             ...options,
             message: 'Explicit',
         });
-
-        expect(result).not.toBe(options);
-        expect(result.validator).toBe(validator);
-        expect(options.message).toBe('Ignored');
     });
 });

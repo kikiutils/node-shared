@@ -65,15 +65,19 @@ describe('copyBlobToClipboard', () => {
         expect(items[0]!.options).toBe(options);
     });
 
-    it('should resolve to false when clipboard.write is unavailable or fails', async ({ expect }) => {
-        const blob = new Blob(['hello'], { type: 'text/plain' });
-        setClipboard({});
+    it.for([
+        {
+            clipboard: {},
+            name: 'unavailable',
+        },
+        {
+            clipboard: { write: vi.fn<Clipboard['write']>().mockRejectedValue(new Error('denied')) },
+            name: 'rejected',
+        },
+    ])('should resolve to false when clipboard.write is $name', async ({ clipboard }, { expect }) => {
+        setClipboard(clipboard);
 
-        await expect(copyBlobToClipboard(blob)).resolves.toBe(false);
-
-        setClipboard({ write: vi.fn<Clipboard['write']>().mockRejectedValue(new Error('denied')) });
-
-        await expect(copyBlobToClipboard(blob)).resolves.toBe(false);
+        await expect(copyBlobToClipboard(new Blob(['hello'], { type: 'text/plain' }))).resolves.toBe(false);
     });
 
     it('should resolve to false without writing when ClipboardItem construction fails', async ({ expect }) => {
