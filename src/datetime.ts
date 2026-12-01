@@ -37,27 +37,18 @@ export function getDateRangeFromDate(
     let startDate: EnhancedDate;
     switch (type) {
         case 'lastMonth':
-            startDate = referenceDate.subMonths(1).startOfMonth();
+        case 'thisMonth':
+            startDate = (type === 'lastMonth' ? referenceDate.subMonths(1) : referenceDate).startOfMonth();
             nextStartDate = startDate.addMonths(1).startOfMonth();
             break;
         case 'lastWeek':
-            startDate = referenceDate.subWeeks(1).startOfWeek(weekOptions);
-            nextStartDate = startDate.addWeeks(1).startOfWeek(weekOptions);
-            break;
-        case 'thisMonth':
-            startDate = referenceDate.startOfMonth();
-            nextStartDate = startDate.addMonths(1).startOfMonth();
-            break;
         case 'thisWeek':
-            startDate = referenceDate.startOfWeek(weekOptions);
+            startDate = (type === 'lastWeek' ? referenceDate.subWeeks(1) : referenceDate).startOfWeek(weekOptions);
             nextStartDate = startDate.addWeeks(1).startOfWeek(weekOptions);
             break;
         case 'today':
-            startDate = referenceDate.startOfDay();
-            nextStartDate = startDate.addDays(1).startOfDay();
-            break;
         case 'yesterday':
-            startDate = referenceDate.subDays(1).startOfDay();
+            startDate = (type === 'yesterday' ? referenceDate.subDays(1) : referenceDate).startOfDay();
             nextStartDate = startDate.addDays(1).startOfDay();
             break;
         default: throw new TypeError(`Unsupported date range type: ${type}`);
