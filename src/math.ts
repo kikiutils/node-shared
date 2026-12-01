@@ -13,8 +13,12 @@ export interface ToPercentageStringOptions {
     withSymbol?: boolean;
 }
 
-// Precision counts integer digits too, so it must exceed the decimal places by any realistic integer part.
 const maxPercentageDecimalPlaces = 20;
+const TruncatingDecimal = BoundedDecimal.clone({ rounding: BoundedDecimal.ROUND_DOWN });
+
+function toDecimalInput(value: CalculableValue) {
+    return typeof value === 'object' ? value.toString() : value;
+}
 
 export function toPercentageString(
     numerator: CalculableValue,
@@ -27,17 +31,30 @@ export function toPercentageString(
         throw new RangeError(`decimalPlaces must be an integer from 0 to ${maxPercentageDecimalPlaces}, got ${decimalPlaces}.`);
     }
 
+    let dividend: Decimal;
+    let divisor: Decimal.Value;
     let percentage: Decimal;
     try {
-        // Scaling before dividing leaves the division as the only inexact step.
-        percentage = new BoundedDecimal(numerator.toString()).times(100).div(denominator.toString());
+        dividend = new TruncatingDecimal(toDecimalInput(numerator));
+        divisor = toDecimalInput(denominator);
+        percentage = dividend.div(divisor).times(100);
     } catch (error) {
         throw new TypeError('Invalid decimal value', { cause: error });
     }
 
-    // Rounds half up, the decimal.js default that `defaults: true` restores.
-    const rounded = percentage.isFinite() ? percentage.toDecimalPlaces(decimalPlaces) : new BoundedDecimal(0);
-    const result = formatRoundedDecimal(rounded, decimalPlaces);
+    if (percentage.isFinite()) {
+        // Half-up needs only the first discarded digit. Truncation keeps that digit even just below a tie.
+        const requiredPrecision = percentage.e + 1 + decimalPlaces + 1;
+        if (requiredPrecision > TruncatingDecimal.precision) {
+            const WideDecimal = TruncatingDecimal.clone({ precision: requiredPrecision });
+            percentage = new WideDecimal(dividend).div(divisor).times(100);
+        }
 
+        percentage = percentage.toDecimalPlaces(decimalPlaces, BoundedDecimal.ROUND_HALF_UP);
+    } else {
+        percentage = new BoundedDecimal(0);
+    }
+
+    const result = formatRoundedDecimal(percentage, decimalPlaces);
     return options?.withSymbol ?? true ? `${result}%` : result;
 }

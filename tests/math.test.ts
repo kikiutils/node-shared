@@ -7,12 +7,19 @@ import {
 import { PrecisionNumber } from '../src/classes/precision-number';
 import { toPercentageString } from '../src/math';
 
+const tenTo100 = 10n ** 100n;
+
 describe('toPercentageString', () => {
     it.for([
         {
             denominator: 2,
             name: 'numbers',
             numerator: 0.5,
+        },
+        {
+            denominator: 1.2,
+            name: 'a floating-point sum',
+            numerator: 0.1 + 0.2,
         },
         {
             denominator: '120',
@@ -38,20 +45,24 @@ describe('toPercentageString', () => {
         expect(toPercentageString(numerator, denominator)).toBe('25.00%');
     });
 
-    it('should apply custom precision up to 20 places and omit the symbol when requested', ({ expect }) => {
-        expect(
-            toPercentageString(
-                1,
-                3,
-                {
-                    decimalPlaces: 1,
-                    withSymbol: false,
-                },
-            ),
-        ).toBe('33.3');
-
-        expect(toPercentageString(1, 3, { decimalPlaces: 0 })).toBe('33%');
-        expect(toPercentageString(1, 3, { decimalPlaces: 20 })).toBe(`33.${'3'.repeat(20)}%`);
+    it.for([
+        {
+            expected: '33.3',
+            options: {
+                decimalPlaces: 1,
+                withSymbol: false,
+            },
+        },
+        {
+            expected: '33%',
+            options: { decimalPlaces: 0 },
+        },
+        {
+            expected: `33.${'3'.repeat(20)}%`,
+            options: { decimalPlaces: 20 },
+        },
+    ])('should format one-third as $expected for $options', ({ expected, options }, { expect }) => {
+        expect(toPercentageString(1, 3, options)).toBe(expected);
     });
 
     it.for([
@@ -72,8 +83,13 @@ describe('toPercentageString', () => {
         },
         {
             denominator: 1,
-            name: 'infinite input',
+            name: 'positive infinity input',
             numerator: Number.POSITIVE_INFINITY,
+        },
+        {
+            denominator: 1,
+            name: 'negative infinity input',
+            numerator: Number.NEGATIVE_INFINITY,
         },
     ])('should format the $name fallback as zero with the configured precision', ({ denominator, numerator }, { expect }) => {
         expect(toPercentageString(numerator, denominator)).toBe('0.00%');
@@ -99,6 +115,54 @@ describe('toPercentageString', () => {
         expect(toPercentageString(9_007_199_254_740_993n, 9_007_199_254_740_992n, { decimalPlaces: 15 })).toBe('100.000000000000011%');
     });
 
+    it.for([
+        {
+            decimalPlaces: 0,
+            denominator: 1n,
+            expected: `${(tenTo100 + 1n) * 100n}%`,
+            name: 'all digits of a large integer',
+            numerator: tenTo100 + 1n,
+        },
+        {
+            decimalPlaces: 20,
+            denominator: 3n,
+            expected: `${'3'.repeat(102)}.${'3'.repeat(20)}%`,
+            name: 'fractional digits after a long integer part',
+            numerator: tenTo100,
+        },
+        {
+            decimalPlaces: 0,
+            denominator: 200n * tenTo100 + 1n,
+            expected: '0%',
+            name: 'a percentage just below 0.5',
+            numerator: tenTo100,
+        },
+        {
+            decimalPlaces: 0,
+            denominator: -200n * tenTo100,
+            expected: '-1%',
+            name: 'a percentage of exactly -0.5',
+            numerator: tenTo100,
+        },
+        {
+            decimalPlaces: 0,
+            denominator: 200n * tenTo100 - 1n,
+            expected: '-1%',
+            name: 'a percentage just below -0.5',
+            numerator: -tenTo100,
+        },
+    ])('should preserve $name when rounding to $decimalPlaces places', (
+        {
+            decimalPlaces,
+            denominator,
+            expected,
+            numerator,
+        },
+        { expect },
+    ) => {
+        expect(toPercentageString(numerator, denominator, { decimalPlaces })).toBe(expected);
+    });
+
     it('should ignore the global Decimal rounding configuration', ({ expect }) => {
         const rounding = Decimal.rounding;
         Decimal.set({ rounding: Decimal.ROUND_DOWN });
@@ -119,9 +183,20 @@ describe('toPercentageString', () => {
         expect(() => toPercentageString(1, 3, { decimalPlaces })).toThrow(RangeError);
     });
 
-    it('should reject invalid decimal input as a TypeError instead of returning the non-finite fallback', ({ expect }) => {
-        expect(() => toPercentageString('not-a-number', 1)).toThrow(TypeError);
-        expect(() => toPercentageString(1, 'not-a-number')).toThrow(TypeError);
+    it.for([
+        {
+            denominator: 1,
+            numerator: 'not-a-number',
+        },
+        {
+            denominator: 'not-a-number',
+            numerator: 1,
+        },
+    ])('should reject invalid decimal input $numerator / $denominator as a TypeError', ({ denominator, numerator }, { expect }) => {
+        expect(() => toPercentageString(numerator, denominator)).toThrow(TypeError);
+    });
+
+    it('should reject a non-number decimalPlaces setting as a TypeError', ({ expect }) => {
         // @ts-expect-error Untyped callers can pass configuration strings.
         expect(() => toPercentageString(1, 3, { decimalPlaces: '2' })).toThrow(TypeError);
     });

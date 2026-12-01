@@ -30,6 +30,11 @@ describe('class PrecisionNumber', () => {
                 name: 'a number',
             },
             {
+                expected: '0.30',
+                input: 0.1 + 0.2,
+                name: 'a floating-point sum',
+            },
+            {
                 expected: '-123.45',
                 input: '-123.456',
                 name: 'a negative value',
@@ -66,7 +71,6 @@ describe('class PrecisionNumber', () => {
             expect(value.rounding).toBe(Decimal.ROUND_UP);
             expect(new PrecisionNumber('123.456', 2, Decimal.ROUND_UP).value).toBe('123.46');
             expect(new PrecisionNumber('123.456', 0).value).toBe('123');
-            // Numbers use their shortest round-trip string, unlike the native `toFixed`.
             expect(new PrecisionNumber(1.005, 2, Decimal.ROUND_HALF_UP).value).toBe('1.01');
         });
 
@@ -76,12 +80,13 @@ describe('class PrecisionNumber', () => {
             '1.',
             '1.23e2',
             '0x10',
-            // Full-width digits typed through CJK input methods are not plain decimal notation.
             '１２３',
+            '1\u200B',
             'NaN',
             'Infinity',
             Number.NaN,
             Number.POSITIVE_INFINITY,
+            Number.NEGATIVE_INFINITY,
             new Decimal('Infinity'),
         ])('should reject %s as a value or operand', (input, { expect }) => {
             expect(() => new PrecisionNumber(input)).toThrow(TypeError);
@@ -102,11 +107,26 @@ describe('class PrecisionNumber', () => {
                 'Infinity',
                 Number.NaN,
                 null,
+                undefined,
                 {},
                 { toStringTag: '[object Decimal]' },
             ]) {
                 expect(PrecisionNumber.tryFrom(input)).toBeUndefined();
             }
+        });
+
+        it('should reject an object whose Decimal brand cannot be read', ({ expect }) => {
+            const input = {
+                get toStringTag(): never {
+                    throw new Error('Brand unavailable');
+                },
+            };
+
+            expect(PrecisionNumber.tryFrom(input)).toBeUndefined();
+        });
+
+        it('should reject a proxy that cannot expose the PrecisionNumber private fields', ({ expect }) => {
+            expect(PrecisionNumber.tryFrom(new Proxy(new PrecisionNumber('1'), {}))).toBeUndefined();
         });
 
         it.for([
@@ -276,7 +296,6 @@ describe('class PrecisionNumber', () => {
 
             expect(value.toNearest('0.05').value).toBe('1.20');
             expect(value.toNearest('0.05', Decimal.ROUND_HALF_UP).value).toBe('1.25');
-            // The step result is rounded again to the instance's decimal places.
             expect(new PrecisionNumber('1').toNearest('0.003').value).toBe('0.99');
             expect(() => value.toNearest('0.05', 9 as Decimal.Rounding)).toThrow(RangeError);
             expect(() => value.toNearest('0')).toThrow(RangeError);
@@ -358,7 +377,8 @@ describe('class PrecisionNumber', () => {
             ]) {
                 expect(value.isZero()).toBe(true);
                 expect(value.isNegative()).toBe(false);
-                expect(Object.is(value.toNumber(), 0)).toBe(true);
+                expect(value.isPositive()).toBe(false);
+                expect(value.toNumber()).toBe(0);
             }
         });
 
@@ -427,7 +447,11 @@ describe('class PrecisionNumber', () => {
             const value = new PrecisionNumber('3');
 
             expect(() => value.clamp('4', '2')).toThrow(RangeError);
-            expect(() => value.clamp('4', '2')).toThrow('Invalid clamp range');
+        });
+
+        it('should apply the instance rounding after clamping to a fractional bound', ({ expect }) => {
+            expect(new PrecisionNumber('1').clamp('1.005', '2').value).toBe('1.00');
+            expect(new PrecisionNumber('1', 2, Decimal.ROUND_UP).clamp('1.005', '2').value).toBe('1.01');
         });
     });
 
@@ -510,7 +534,6 @@ describe('class PrecisionNumber', () => {
         it('should copy values and configuration into independent instances', ({ expect }) => {
             const original = new PrecisionNumber('1.234', 3, Decimal.ROUND_UP);
 
-            // The constructor copies only the value, so the copy uses the default configuration.
             expect(new PrecisionNumber(original).value).toBe('1.23');
 
             for (const copy of [

@@ -3,6 +3,7 @@ import { Decimal } from 'decimal.js';
 export const BoundedDecimal = Decimal.clone({
     defaults: true,
     precision: 100,
+    rounding: Decimal.ROUND_HALF_UP,
 });
 
 export function formatRoundedDecimal(value: Decimal, decimalPlaces: number) {

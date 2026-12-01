@@ -5,9 +5,7 @@ import {
     formatRoundedDecimal,
 } from '../_internals/decimal';
 
-// Private constructors isolate arithmetic from `Decimal.set` calls elsewhere. Sums, differences, products, and
-// remainders have bounded digits, so they run at the maximum precision and stay exact; only division and powers,
-// whose exact results can be unbounded, round at 100 significant digits before the final `decimalPlaces` rounding.
+// Use decimal.js's maximum precision for exact arithmetic. Division and powers round at 100 significant digits.
 const ExactDecimal = Decimal.clone({
     defaults: true,
     precision: 1e9,
@@ -15,23 +13,17 @@ const ExactDecimal = Decimal.clone({
 
 const zero = new ExactDecimal(0);
 
-// Bounds the length of the fixed-notation output, which `pow` and `Decimal` inputs could otherwise make unbounded.
+// Exponents on powers and Decimal inputs can otherwise produce arbitrarily long fixed-notation output.
 const maxIntegerDigits = 1000;
 
-// Bounds the fractional output, which decimal.js would allow up to 1e9 places. Division and powers keep 100
-// significant digits, so they stay exact to 50 places for results below 10^50.
 const maxDecimalPlaces = 50;
 
-// Plain decimal notation only: decimal.js would also accept hex, binary, octal, exponent notation, `NaN`, and
-// `Infinity`.
+// decimal.js also parses non-decimal bases, exponents, and non-finite values.
 const decimalStringPattern = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
 
 export type PrecisionNumberValue = Decimal.Value | PrecisionNumber;
 
-/**
- * Arithmetic, rounding, and `clamp` return a new `PrecisionNumber` with this instance's `decimalPlaces` and `rounding`
- * and leave this instance unchanged. A result that is not finite or exceeds the magnitude limit throws `RangeError`.
- */
+/** Arithmetic, rounding, and `clamp` return a new instance with the same format configuration. */
 export class PrecisionNumber {
     readonly #decimalPlaces: number;
     readonly #rounding: Decimal.Rounding;
@@ -49,7 +41,6 @@ export class PrecisionNumber {
     }
 
     static #parse(value: unknown): Decimal | undefined {
-        if (value instanceof PrecisionNumber) return value.#decimal;
         if (typeof value === 'string') {
             const text = value.trim();
             return decimalStringPattern.test(text) ? new ExactDecimal(text) : undefined;
@@ -57,13 +48,13 @@ export class PrecisionNumber {
 
         if (typeof value === 'bigint') return new ExactDecimal(value);
         if (typeof value === 'number') return Number.isFinite(value) ? new ExactDecimal(value) : undefined;
-        if (!Decimal.isDecimal(value)) return;
         try {
+            if (value instanceof PrecisionNumber) return value.#decimal;
+            if (!Decimal.isDecimal(value)) return;
             const decimal = new ExactDecimal(value);
-            // The magnitude limit is enforced when rounding, the same way as for the other value types.
             return decimal.isFinite() ? decimal : undefined;
         } catch {
-            // Objects that only imitate the Decimal brand cannot be converted.
+            // Proxies and objects imitating either prototype can fail brand checks or conversion.
         }
     }
 
@@ -108,7 +99,7 @@ export class PrecisionNumber {
         return new PrecisionNumber(value, decimalPlaces, rounding).value;
     }
 
-    /** Adds every value exactly and rounds once, unlike chained `plus` calls that round after each step. */
+    /** Rounds once after summing every value. */
     static sum(
         values: Iterable<PrecisionNumberValue>,
         decimalPlaces: number = 2,
@@ -119,7 +110,7 @@ export class PrecisionNumber {
         return new PrecisionNumber(total, decimalPlaces, rounding);
     }
 
-    /** Only an invalid value returns `undefined`; invalid `decimalPlaces` or `rounding` arguments throw. */
+    /** Returns `undefined` for an invalid or out-of-range value. Format configuration errors propagate. */
     static tryFrom(
         value: unknown,
         decimalPlaces: number = 2,
@@ -130,10 +121,11 @@ export class PrecisionNumber {
         if (!decimal) return;
         try {
             instance.#decimal = instance.#round(decimal);
-            return instance;
         } catch {
-            // Rounding only throws `RangeError` for values beyond the supported magnitude.
+            return;
         }
+
+        return instance;
     }
 
     [Symbol.for('nodejs.util.inspect.custom')]() {
@@ -153,10 +145,7 @@ export class PrecisionNumber {
         return this.#derive(this.#decimal.ceil());
     }
 
-    /**
-     * The bounds apply before rounding, so a bound with more decimal places than this instance can round outside the
-     * range.
-     */
+    /** Applying this instance's precision after clamping can round the result outside the bounds. */
     clamp(min: PrecisionNumberValue, max: PrecisionNumberValue) {
         const minDecimal = PrecisionNumber.#toDecimal(min);
         const maxDecimal = PrecisionNumber.#toDecimal(max);
