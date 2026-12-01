@@ -8,6 +8,8 @@
 
 Modular utilities for TypeScript, including hashing, logging, dates, precise math, storage helpers, and Vue/web helpers. Each module is imported by its own subpath and needs only its own peer dependencies. ESM only.
 
+The `buffer`, `crypto-hash`, `env`, `logger/node`, `redis/*`, `storages/redis/bun-adapter`, and `classes/path` subpaths require Node.js or Bun. The `clipboard` and `web` helpers use browser APIs.
+
 - [✨ Release Notes](./CHANGELOG.md)
 
 ## Installation
@@ -29,12 +31,6 @@ pnpm add @kikiutils/shared
 | `msgpackr` | `storages/redis/msgpack` |
 | `rotating-file-stream` | File rotation in `logger/node` |
 | `vue`, `vue-router` | `vue` |
-
-## Runtime Support
-
-- **Node.js and Bun only:** `buffer`, `crypto-hash`, `env`, `logger/node`, `redis/*`, `storages/redis/bun-adapter`, `classes/path`
-- **Browser only:** `clipboard`, `web`
-- Everything else works in Node.js, Bun, and browsers.
 
 ## License
 
