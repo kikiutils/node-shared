@@ -1,5 +1,10 @@
 import { Decimal } from 'decimal.js';
 
+import {
+    BoundedDecimal,
+    formatRoundedDecimal,
+} from '../_internals/decimal';
+
 // Private constructors isolate arithmetic from `Decimal.set` calls elsewhere. Sums, differences, products, and
 // remainders have bounded digits, so they run at the maximum precision and stay exact; only division and powers,
 // whose exact results can be unbounded, round at 100 significant digits before the final `decimalPlaces` rounding.
@@ -8,10 +13,7 @@ const ExactDecimal = Decimal.clone({
     precision: 1e9,
 });
 
-const BoundedDecimal = Decimal.clone({
-    defaults: true,
-    precision: 100,
-});
+const zero = new ExactDecimal(0);
 
 // Bounds the length of the fixed-notation output, which `pow` and `Decimal` inputs could otherwise make unbounded.
 const maxIntegerDigits = 1000;
@@ -36,14 +38,14 @@ export class PrecisionNumber {
     #decimal: Decimal;
 
     constructor(
-        value: PrecisionNumberValue = '0',
+        value: PrecisionNumberValue = 0,
         decimalPlaces: number = 2,
         rounding: Decimal.Rounding = Decimal.ROUND_DOWN,
     ) {
         validateFormat(decimalPlaces, rounding);
         this.#decimalPlaces = decimalPlaces;
         this.#rounding = rounding;
-        this.#decimal = this.#round(PrecisionNumber.#toDecimal(value));
+        this.#decimal = value === 0 ? zero : this.#round(PrecisionNumber.#toDecimal(value));
     }
 
     static #parse(value: unknown): Decimal | undefined {
@@ -72,19 +74,17 @@ export class PrecisionNumber {
     }
 
     #round(decimal: Decimal) {
-        // decimal.js keeps the operand's constructor, so rewrapping stops `BoundedDecimal` results from rounding later
-        // arithmetic at 100 digits.
-        let rounded = decimal.toDecimalPlaces(this.#decimalPlaces, this.#rounding);
-        if (rounded.constructor !== ExactDecimal) rounded = new ExactDecimal(rounded);
+        const rounded = decimal.toDecimalPlaces(this.#decimalPlaces, this.#rounding);
         if (!rounded.isFinite()) throw new RangeError('Result is not finite');
         if (rounded.e >= maxIntegerDigits) throw new RangeError('Result exceeds the supported magnitude');
-        return rounded.isZero() ? new ExactDecimal(0) : rounded;
+        if (rounded.isZero()) return zero;
+        // decimal.js keeps the operand's constructor, so rewrap bounded results before further exact arithmetic.
+        return rounded.constructor === ExactDecimal ? rounded : new ExactDecimal(rounded);
     }
 
-    #derive(decimal: Decimal) {
-        // Constructing from `this` reuses its stored decimal and skips string parsing before the value is replaced.
-        const result = new PrecisionNumber(this, this.#decimalPlaces, this.#rounding);
-        result.#decimal = this.#round(decimal);
+    #derive(decimal?: Decimal) {
+        const result = new PrecisionNumber(0, this.#decimalPlaces, this.#rounding);
+        result.#decimal = decimal === undefined ? this.#decimal : this.#round(decimal);
         return result;
     }
 
@@ -97,7 +97,7 @@ export class PrecisionNumber {
     }
 
     get value() {
-        return this.#decimal.toFixed(this.#decimalPlaces, this.#rounding);
+        return formatRoundedDecimal(this.#decimal, this.#decimalPlaces);
     }
 
     static toFixed(
@@ -114,7 +114,7 @@ export class PrecisionNumber {
         decimalPlaces: number = 2,
         rounding: Decimal.Rounding = Decimal.ROUND_DOWN,
     ) {
-        let total = new ExactDecimal(0);
+        let total = zero;
         for (const value of values) total = total.plus(PrecisionNumber.#toDecimal(value));
         return new PrecisionNumber(total, decimalPlaces, rounding);
     }
@@ -125,7 +125,7 @@ export class PrecisionNumber {
         decimalPlaces: number = 2,
         rounding: Decimal.Rounding = Decimal.ROUND_DOWN,
     ) {
-        const instance = new PrecisionNumber('0', decimalPlaces, rounding);
+        const instance = new PrecisionNumber(0, decimalPlaces, rounding);
         const decimal = PrecisionNumber.#parse(value);
         if (!decimal) return;
         try {
@@ -169,7 +169,7 @@ export class PrecisionNumber {
     }
 
     clone() {
-        return new PrecisionNumber(this.#decimal, this.#decimalPlaces, this.#rounding);
+        return this.#derive();
     }
 
     div(value: PrecisionNumberValue) {
@@ -202,11 +202,11 @@ export class PrecisionNumber {
     }
 
     isNegative() {
-        return this.#decimal.lt(0);
+        return this.#decimal.isNegative();
     }
 
     isPositive() {
-        return this.#decimal.gt(0);
+        return !this.#decimal.isZero() && this.#decimal.isPositive();
     }
 
     isZero() {
@@ -247,8 +247,8 @@ export class PrecisionNumber {
 
     toFixed(decimalPlaces: number = this.#decimalPlaces, rounding: Decimal.Rounding = this.#rounding) {
         validateFormat(decimalPlaces, rounding);
-        const decimal = this.#decimal.toDecimalPlaces(decimalPlaces, rounding);
-        return (decimal.isZero() ? decimal.absoluteValue() : decimal).toFixed(decimalPlaces);
+        const rounded = decimalPlaces >= this.#decimalPlaces ? this.#decimal : this.#decimal.toDecimalPlaces(decimalPlaces, rounding);
+        return formatRoundedDecimal(rounded, decimalPlaces);
     }
 
     toJSON() {

@@ -1,5 +1,9 @@
-import { Decimal } from 'decimal.js';
+import type { Decimal } from 'decimal.js';
 
+import {
+    BoundedDecimal,
+    formatRoundedDecimal,
+} from './_internals/decimal';
 import type { PrecisionNumber } from './classes/precision-number';
 
 type CalculableValue = bigint | Decimal.Value | PrecisionNumber;
@@ -11,12 +15,6 @@ export interface ToPercentageStringOptions {
 
 // Precision counts integer digits too, so it must exceed the decimal places by any realistic integer part.
 const maxPercentageDecimalPlaces = 20;
-
-// Isolated from `Decimal.set` calls elsewhere, with enough precision that only the final rounding affects results.
-const PercentageDecimal = Decimal.clone({
-    defaults: true,
-    precision: 100,
-});
 
 export function toPercentageString(
     numerator: CalculableValue,
@@ -32,14 +30,14 @@ export function toPercentageString(
     let percentage: Decimal;
     try {
         // Scaling before dividing leaves the division as the only inexact step.
-        percentage = new PercentageDecimal(numerator.toString()).times(100).div(denominator.toString());
+        percentage = new BoundedDecimal(numerator.toString()).times(100).div(denominator.toString());
     } catch (error) {
         throw new TypeError('Invalid decimal value', { cause: error });
     }
 
     // Rounds half up, the decimal.js default that `defaults: true` restores.
-    const rounded = percentage.isFinite() ? percentage.toDecimalPlaces(decimalPlaces) : new PercentageDecimal(0);
-    const result = (rounded.isZero() ? rounded.absoluteValue() : rounded).toFixed(decimalPlaces);
+    const rounded = percentage.isFinite() ? percentage.toDecimalPlaces(decimalPlaces) : new BoundedDecimal(0);
+    const result = formatRoundedDecimal(rounded, decimalPlaces);
 
     return options?.withSymbol ?? true ? `${result}%` : result;
 }
