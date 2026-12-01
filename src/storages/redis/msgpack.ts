@@ -9,13 +9,11 @@ import type {
     RedisLikeStorage,
 } from './types';
 
-// A deliberate import-time side effect, declared in package.json `sideEffects`: it flags installs missing the
-// native msgpackr addon.
+// package.json marks this module as having side effects so bundlers preserve the import-time warning.
 if (!isNativeAccelerationEnabled) {
     console.warn('Native acceleration not enabled for msgpackr, verify that install finished properly');
 }
 
-// Redis only accepts positive integer expiries.
 function assertTtlSeconds(ttlSeconds: number) {
     if (!Number.isSafeInteger(ttlSeconds) || ttlSeconds < 1) throw new RangeError(`ttlSeconds must be a positive safe integer, got ${ttlSeconds}.`);
 }

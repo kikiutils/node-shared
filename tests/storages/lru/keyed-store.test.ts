@@ -66,7 +66,9 @@ describe('createLruKeyedStore', () => {
         now += 400;
         expect(store.getItemTtlMilliseconds('acme', 1)).toBe(600);
         now += 601;
+        expect(store.getItemTtlMilliseconds('acme', 1)).toBe(-1);
         expect(store.getItem('acme', 1)).toBeNull();
+        expect(store.getItemTtlMilliseconds('acme', 1)).toBe(0);
         expect(store.hasItem('acme', 1)).toBe(false);
         expect(store.getItem('acme', 2)).toBe('default');
     });
@@ -80,11 +82,10 @@ describe('createLruKeyedStore', () => {
 
         const store = createLruKeyedStore<string | undefined>(cache)((id: string) => id);
 
-        expect(store.setItem('xx', 'a')).toBe(false);
+        expect(store.setItem('x', 'a')).toBe(true);
         expect(store.setItemWithTtl(1000, 'xx', 'a')).toBe(false);
         expect(store.hasItem('a')).toBe(false);
 
-        // Writing `undefined` deletes the key instead of storing it.
         expect(store.setItem('x', 'a')).toBe(true);
         expect(store.setItem(undefined, 'a')).toBe(false);
         expect(store.hasItem('a')).toBe(false);

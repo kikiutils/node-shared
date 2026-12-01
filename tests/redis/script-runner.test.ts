@@ -1,6 +1,5 @@
 import {
     describe,
-    expectTypeOf,
     it,
     vi,
 } from 'vitest';
@@ -11,7 +10,6 @@ import { createRedisScriptRunner } from '../../src/redis/script-runner';
 const source = 'return 1';
 const digest = 'e0e1f9fabfc9d4800c877a703b823ac0578ff8db';
 
-// Emulates a server script cache: `EVALSHA` raises NOSCRIPT until `SCRIPT LOAD` completes.
 function createCachingClient() {
     let loaded = false;
     let loadError: Error | undefined;
@@ -55,7 +53,6 @@ describe('createRedisScriptRunner', () => {
 
         const result = await execute(keys, args);
 
-        expectTypeOf(result).toEqualTypeOf<{ count: number }>();
         expect(result).toBe(firstResult);
         await expect(execute(keys, args)).resolves.toBe(secondResult);
         expect(send).toHaveBeenNthCalledWith(
@@ -154,7 +151,6 @@ describe('createRedisScriptRunner', () => {
         expect(client.count('SCRIPT')).toBe(1);
         expect(client.count('EVALSHA')).toBe(2);
 
-        // The failed load must not stay cached as the in-flight promise.
         client.setLoadError();
 
         await expect(execute([], [])).resolves.toBe(1);

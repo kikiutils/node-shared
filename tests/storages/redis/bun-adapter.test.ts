@@ -24,7 +24,13 @@ function createClient(overrides: Partial<BunRedisLikeClient> = {}) {
 
 describe('createBunRedisAdapter', () => {
     it('should decode the hex GETDEL script result into the original bytes', async ({ expect }) => {
-        const client = createClient({ send: vi.fn<BunRedisLikeClient['send']>().mockResolvedValueOnce('00ffd8').mockResolvedValueOnce(null) });
+        const client = createClient({
+            send: vi.fn<BunRedisLikeClient['send']>()
+                .mockResolvedValueOnce('00ffd8')
+                .mockResolvedValueOnce('')
+                .mockResolvedValueOnce(null),
+        });
+
         const adapter = createBunRedisAdapter(client);
 
         await expect(adapter.getBufferAndDelete('key')).resolves.toEqual(Buffer.from([
@@ -33,7 +39,8 @@ describe('createBunRedisAdapter', () => {
             0xD8,
         ]));
 
-        await expect(adapter.getBufferAndDelete('key')).resolves.toBeNull();
+        await expect(adapter.getBufferAndDelete('empty')).resolves.toEqual(Buffer.alloc(0));
+        await expect(adapter.getBufferAndDelete('missing')).resolves.toBeNull();
         expect(client.send).toHaveBeenCalledWith(
             'EVALSHA',
             [

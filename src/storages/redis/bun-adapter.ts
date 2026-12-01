@@ -5,10 +5,7 @@ import { createRedisScriptRunner } from '../../redis/script-runner';
 
 import type { RedisLikeAdapter } from './types';
 
-/**
- * The subset of Bun's `RedisClient` used by `createBunRedisAdapter`, typed structurally so this package does not
- * depend on Bun's type declarations.
- */
+/** Structural type to avoid depending on Bun's type declarations. */
 export interface BunRedisLikeClient extends RedisLikeScriptClient {
     del: (key: string) => Promise<number>;
     exists: (key: string) => Promise<boolean>;
@@ -21,7 +18,7 @@ export interface BunRedisLikeClient extends RedisLikeScriptClient {
 // Bun decodes `GETDEL` replies as text, which corrupts binary values, so the script returns the value hex-encoded.
 // TODO: Replace this script with `client.getdel(key, { buffer: true })` once a released Bun includes
 // https://github.com/oven-sh/bun/pull/49499.
-// A lookup table instead of a per-byte callback, because the script blocks the server for its whole run.
+// The lookup table cuts the time spent blocking the server while encoding large values.
 const getAndDeleteHexScript = `local value = redis.call("GETDEL", KEYS[1])
 if not value then
     return false
@@ -35,8 +32,8 @@ end
 return (string.gsub(value, ".", hex))`;
 
 /**
- * `getBufferAndDelete` runs an atomic `GETDEL` Lua script through `EVALSHA`, so the client's user needs the
- * `EVALSHA` and `SCRIPT LOAD` permissions. Create one adapter per client and reuse it so script loads are shared.
+ * `getBufferAndDelete` requires `EVALSHA` and `SCRIPT LOAD` permissions. Reuse one adapter per client to share script
+ * loads.
  */
 export function createBunRedisAdapter(client: BunRedisLikeClient): Readonly<RedisLikeAdapter> {
     const getAndDeleteHex = createRedisScriptRunner<null | string>(client, getAndDeleteHexScript);

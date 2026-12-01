@@ -5,16 +5,15 @@ export type RedisScriptRunner<T = unknown> = (keys: readonly string[], args: Rea
     T
 >;
 
-/**
- * The client manages connections and command routing. `SCRIPT LOAD` and `EVALSHA` must target the same server
- * for script-cache recovery to succeed. Missing-script rejections must be `Error` instances whose messages
- * begin with the Redis error code `NOSCRIPT`, followed by whitespace or the end of the message.
- */
+/** Route `SCRIPT LOAD` and `EVALSHA` to the same server for script-cache recovery. */
 export interface RedisLikeScriptClient {
     send: (command: string, args: string[]) => Promise<unknown>;
 }
 
-/** `maxAttempts` counts `EVALSHA` attempts per invocation, including the first, so `1` disables `SCRIPT LOAD`. */
+/**
+ * `maxAttempts` counts all `EVALSHA` attempts per call, including the first.
+ * Recovery requires an `Error` whose message starts with the `NOSCRIPT` error code.
+ */
 export function createRedisScriptRunner<T = unknown>(
     client: RedisLikeScriptClient,
     source: string,
@@ -25,7 +24,7 @@ export function createRedisScriptRunner<T = unknown>(
     }
 
     const digest = hash('sha1', source);
-    let loadingPromise: Promise<unknown> | undefined;
+    let inFlightScriptLoad: Promise<unknown> | undefined;
 
     return async (keys, args) => {
         for (let attempt = 1; ; attempt += 1) {
@@ -46,8 +45,8 @@ export function createRedisScriptRunner<T = unknown>(
                     || attempt >= maxAttempts
                 ) throw error;
 
-                if (loadingPromise === undefined) {
-                    loadingPromise = client
+                if (inFlightScriptLoad === undefined) {
+                    inFlightScriptLoad = client
                         .send(
                             'SCRIPT',
                             [
@@ -55,10 +54,10 @@ export function createRedisScriptRunner<T = unknown>(
                                 source,
                             ],
                         )
-                        .finally(() => loadingPromise = undefined);
+                        .finally(() => inFlightScriptLoad = undefined);
                 }
 
-                await loadingPromise;
+                await inFlightScriptLoad;
             }
         }
     };
