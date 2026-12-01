@@ -22,7 +22,7 @@ export function formatNodeLoggerRecord(
     colors = false,
     onInspectError?: (error: unknown) => void,
 ) {
-    const message = record.args.map((arg) => {
+    const args = record.args.map((arg) => {
         if (typeof arg === 'string') return arg;
         try {
             return inspect(arg, inspectOptions);
@@ -30,13 +30,7 @@ export function formatNodeLoggerRecord(
             onInspectError?.(error);
             return '[uninspectable value]';
         }
-    }).join(' ');
+    });
 
-    return formatLoggerParts(
-        {
-            ...record,
-            args: record.args.length ? [message] : [],
-        },
-        colors,
-    ).join(' ');
+    return formatLoggerParts(record, colors, args).join(' ');
 }

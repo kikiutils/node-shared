@@ -183,13 +183,10 @@ export async function createFileWriter(
 
             pendingBytes += bytes;
             return await new Promise<void>((resolveWritten) => {
-                let settled = false;
                 const settle = (written: boolean) => {
-                    if (settled) return;
-                    settled = true;
+                    if (!unfinished.delete(settle)) return;
                     pendingBytes -= bytes;
                     if (!written) failedCount++;
-                    unfinished.delete(settle);
                     resolveWritten();
                 };
 

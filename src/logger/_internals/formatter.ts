@@ -60,12 +60,12 @@ export function formatLoggerConsoleArgs(record: LoggerRecord): unknown[] {
     ];
 }
 
-export function formatLoggerParts(record: LoggerRecord, colors = false): unknown[] {
+export function formatLoggerParts(record: LoggerRecord, colors = false, args = record.args): unknown[] {
     const { after, before } = getDecorations(record);
     const paint = ({ ansi, text }: Decoration) => colors ? `\u001B[${ansi}m${text}\u001B[0m` : text;
     return [
         ...before.map(paint),
-        ...record.args,
+        ...args,
         ...after.map(paint),
     ];
 }

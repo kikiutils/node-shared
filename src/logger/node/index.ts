@@ -114,11 +114,8 @@ async function writeConsole(target: NodeJS.WriteStream, text: string, report: (e
 
     const current = pending;
     return await new Promise<void>((resolveWritten) => {
-        let settled = false;
         const settle = (error?: Error | null) => {
-            if (settled) return;
-            settled = true;
-            current.delete(settle);
+            if (!current.delete(settle)) return;
             if (error) {
                 report({
                     error,
