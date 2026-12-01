@@ -73,6 +73,16 @@ describe('joinCjkText', () => {
             ],
         },
         {
+            expected: '𠀋 A',
+            name: 'a supplementary-plane character split across parts',
+            parts: [
+                '\uD840',
+                '',
+                '\uDC0B',
+                'A',
+            ],
+        },
+        {
             expected: '한국어A',
             name: 'Hangul followed by a Latin letter',
             parts: [

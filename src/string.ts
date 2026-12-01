@@ -8,13 +8,21 @@ const latinStartRegExp = /^[\da-z]/i;
 
 /** Hangul is excluded because Korean already separates words with spaces. */
 export function joinCjkText(...parts: string[]) {
-    return parts.reduce(
-        (text, part) => {
-            const needsSpace = (cjkEndRegExp.test(text) && latinStartRegExp.test(part))
-              || (latinEndRegExp.test(text) && cjkStartRegExp.test(part));
+    let text = '';
+    if (parts.length) text += parts[0];
+    let previous = text;
+    for (let index = 1; index < parts.length; index++) {
+        const part = parts[index]!;
+        const needsSpace = (cjkEndRegExp.test(previous) && latinStartRegExp.test(part))
+          || (latinEndRegExp.test(previous) && cjkStartRegExp.test(part));
 
-            return needsSpace ? `${text} ${part}` : text + part;
-        },
-        '',
-    );
+        let chunk = '';
+        chunk += needsSpace ? ` ${part}` : part;
+        if (!chunk) continue;
+        text += chunk;
+        // A surrogate pair can straddle two parts.
+        previous = chunk.length === 1 ? previous.slice(-1) + chunk : chunk;
+    }
+
+    return text;
 }
