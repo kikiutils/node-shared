@@ -10,7 +10,7 @@ import { loggerMethods } from './levels';
 import type { LoggerRecord } from './types';
 
 interface LoggerHooks {
-    /** A non-throwing reporter created by createDiagnosticReporter. */
+    /** Must contain its own failures so log calls can always settle. */
     report: (event: LoggerDiagnostic) => void;
     write: (record: LoggerRecord) => Promise<void> | void;
 }
@@ -26,15 +26,14 @@ const stringPresentationKeys = [
     'suffix',
 ] as const;
 
-/** Contains sync throws and async rejections from diagnostic sinks; the reporter prevents synchronous re-entry. */
-function callContained<T>(callback: ((value: T) => unknown) | undefined, value: T) {
+function callDiagnosticSink<T>(callback: ((value: T) => unknown) | undefined, value: T) {
     try {
         const result: unknown = callback?.(value);
-        // A thenable check, not `instanceof Promise`, also covers promises from other realms such as `node:vm`.
+        // Thenables include promises from other realms such as `node:vm`.
         if (typeof (result as PromiseLike<unknown> | undefined)?.then === 'function') {
-            Promise.resolve(result).catch(() => { /* A failed diagnostic callback has nowhere safer to report to. */ });
+            Promise.resolve(result).catch(() => { /* The selected diagnostic sink has already failed. */ });
         }
-    } catch { /* Same as the rejection handler above. */ }
+    } catch { /* A second diagnostic would re-enter the failing sink. */ }
 }
 
 export function createDiagnosticReporter(
@@ -73,7 +72,7 @@ export function createDiagnosticReporter(
 
             if (onError) {
                 // The per-type rate limit already bounds how often onError runs, so async callbacks may overlap.
-                callContained(onError, Object.freeze({ ...event }));
+                callDiagnosticSink(onError, Object.freeze({ ...event }));
             } else {
                 const summary = suppressedCount ? ` (${suppressedCount} similar diagnostics suppressed)` : '';
                 let detail = '';
@@ -82,7 +81,7 @@ export function createDiagnosticReporter(
                     detail = ` ${event.error instanceof Error ? event.error.message : String(event.error)}`;
                 }
 
-                callContained(fallback, `[logger] ${event.message}${detail}${summary}\n`);
+                callDiagnosticSink(fallback, `[logger] ${event.message}${detail}${summary}\n`);
             }
         } catch { /* Diagnostics must never escape into the logging pipeline. */ } finally {
             reporting = false;
@@ -112,8 +111,7 @@ export function createLoggerCore(options: LoggerOptions, hooks: LoggerHooks): Re
     let currentLevel: LoggerLevel = override ?? 'info';
     let environmentRead = false;
 
-    // LOG_LEVEL is re-read on every call so runtime changes apply; an unchanged value is skipped so an invalid one is
-    // reported only once.
+    // Read runtime changes to LOG_LEVEL without reporting the same invalid value on every call.
     function refreshLevel() {
         if (override !== undefined) return;
         const input = readEnvironmentLevel();

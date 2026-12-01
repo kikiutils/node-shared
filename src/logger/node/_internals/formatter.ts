@@ -12,11 +12,6 @@ const inspectOptions = {
     maxStringLength: 10_000,
 } as const;
 
-/**
- * User ANSI sequences are preserved; the caller strips them for file output. Custom inspect callbacks run like
- * `console.log`, other property getters are not invoked, and an argument whose inspection throws is replaced instead
- * of dropping the record.
- */
 export function formatNodeLoggerRecord(
     record: LoggerRecord,
     colors = false,

@@ -4,9 +4,11 @@ import type {
     LoggerOptions,
 } from '../types';
 
-/** Size limits are positive integers with a B, K, M, or G suffix in binary units. */
+/**
+ * Size limits use positive integers with a B, K, M, or G suffix in binary units.
+ * Time rotation follows local calendar boundaries.
+ */
 export type LoggerRotationOptions = {
-    /** Gzips historical files. */
     compress?: boolean;
 
     /** Number of historical files, excluding the active file. */
@@ -16,19 +18,17 @@ export type LoggerRotationOptions = {
     maxTotalSize?: string;
 } & (
   | {
-      /** Opt-in time rotation aligned to the system's local calendar boundary. */
       interval: 'daily' | 'hourly';
       maxFileSize?: string;
   }
   | {
-      /** Opt-in time rotation aligned to the system's local calendar boundary. */
       interval?: 'daily' | 'hourly';
       maxFileSize: string;
   }
 );
 
 export interface LoggerFileOptions {
-    /** Maximum unfinished payload bytes, including data already submitted to the stream. */
+    /** Includes bytes already submitted to the stream. Overload drops the newest file record. */
     maxPendingBytes?: number;
 
     /**
@@ -42,8 +42,8 @@ export interface LoggerFileOptions {
 
 export interface NodeLogger extends Logger {
     /**
-     * Stops accepting records, finishes accepted console and file writes, and releases the file stream. Not fsync.
-     * A stalled stdout or stderr reader delays it; the shared console stream listeners stay attached.
+     * Stops accepting records and waits for accepted writes. A stalled stdout or stderr reader delays completion.
+     * Call explicitly on shutdown because the logger installs no signal handlers.
      */
     close: () => Promise<void>;
 
@@ -57,8 +57,8 @@ export interface NodeLoggerOptions extends LoggerOptions {
 
 export interface NodeLoggerStats {
     /**
-     * Failure events, not records: the failure that disables file output plus rotation cleanup warnings.
-     * `rotating-file-stream` treats a short write as success, so a nearly full disk can truncate a record unnoticed.
+     * Counts the failure that disables file output and rotation cleanup warnings.
+     * `rotating-file-stream` treats short writes as successful, so a nearly full disk can truncate a record unnoticed.
      */
     errorEventCount: number;
 

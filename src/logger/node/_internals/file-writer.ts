@@ -19,7 +19,6 @@ interface LoggerFileWriter {
 
 const defaultMaxPendingBytes = 8 * 1024 * 1024;
 
-/** A bounded admission layer over the stream's own ordered write buffer; not a second FIFO. */
 export async function createFileWriter(
     options: LoggerFileOptions,
     report: (event: LoggerDiagnostic) => void,
@@ -37,8 +36,7 @@ export async function createFileWriter(
             path.basename(),
             {
                 compress: rotate.compress === false ? false : 'gzip',
-                // Without `initialRotation`, records left in the active file by a process that stopped before a
-                // boundary are archived with the next period after a restart.
+                // Archive an existing file under its previous period when restarting across a boundary.
                 ...rotate.interval === undefined
                     ? {}
                     : {
@@ -74,7 +72,6 @@ export async function createFileWriter(
         rejectInitialization?.(error);
         if (!failed) {
             failed = true;
-            // Initialization failures reject the factory instead.
             if (!initializing) {
                 errorEventCount++;
                 report({
@@ -111,7 +108,7 @@ export async function createFileWriter(
         },
     );
 
-    // A write callback also waits for RFS's asynchronous initialization and initial rotation.
+    // An empty write waits for rotating-file-stream to initialize and complete any initial rotation.
     try {
         await new Promise<void>((resolveReady, rejectReady) => {
             rejectInitialization = rejectReady;
@@ -163,7 +160,6 @@ export async function createFileWriter(
             pendingBytes,
         }),
         async write(text: string) {
-            // The failure itself was reported once; later records are only counted.
             if (failed) {
                 failedCount++;
                 return;
@@ -215,7 +211,6 @@ async function importRotatingFileStream() {
     }
 }
 
-/** Runs before mkdir, stream creation, or other filesystem side effects. */
 function validateFileOptions(options: LoggerFileOptions) {
     if (
         !options
@@ -253,7 +248,7 @@ function validateFileOptions(options: LoggerFileOptions) {
             throw new TypeError('file.rotate must be false or an options object');
         }
 
-        // Validate and use one snapshot so later caller mutations or accessor results cannot diverge from it.
+        // Snapshot rotation fields before importing rotating-file-stream.
         rotate = {
             compress: options.rotate.compress,
             interval: options.rotate.interval,

@@ -18,7 +18,6 @@ const forcedColorValues = new Set([
     'true',
 ]);
 
-/** Native console formatting keeps user strings literal and objects expandable. */
 export function formatLoggerConsoleArgs(record: LoggerRecord): unknown[] {
     // Sandboxed runtimes such as Electron preloads expose `process.versions` without stdio streams.
     const target = typeof process === 'undefined' ? undefined : process[getLoggerStreamName(record.type)];
@@ -77,7 +76,6 @@ export function formatLoggerTime(date: Date): string {
     return `[${day} ${time}.${pad(date.getMilliseconds(), 3)}]`;
 }
 
-/** The single source of decoration order and colors for both ANSI and browser CSS output. */
 function getDecorations(record: LoggerRecord) {
     const before: Decoration[] = [];
     const after: Decoration[] = [];
@@ -120,7 +118,6 @@ function getDecorations(record: LoggerRecord) {
     };
 }
 
-/** Prefers the stream's native `hasColors()`; without it, FORCE_COLOR applies even to redirected streams. */
 export function supportsLoggerColor(target: { hasColors?: () => boolean; isTTY?: boolean }): boolean {
     if (target.hasColors) return target.hasColors();
     const forced = process.env.FORCE_COLOR;

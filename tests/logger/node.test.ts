@@ -54,7 +54,6 @@ const ansiPrefix = '\u001B[';
 let directory: string;
 let loggers: NodeLogger[] = [];
 
-/** Loads a fresh module copy whose rotating-file-stream returns the given stream. */
 async function createLoggerWithRotationStream(stream: Writable, options: NodeLoggerOptions = {}) {
     vi.resetModules();
     vi.doMock('rotating-file-stream', () => ({ createStream: () => stream }));
@@ -78,8 +77,7 @@ async function createTrackedLogger(options: NodeLoggerOptions = {}) {
     return logger;
 }
 
-/** The empty initialization write succeeds, so the factory resolves and the first record fails. */
-function failFileWrites() {
+function failFileWritesAfterOpening() {
     vi.spyOn(Path.prototype, 'createWriteStream').mockImplementation(() => new Writable({
         write(chunk: Buffer, _encoding, callback) {
             callback(chunk.length ? new Error('disk full') : null);
@@ -140,7 +138,6 @@ function stubProcessStreams() {
         stdout: create(),
     };
 
-    // Fresh streams carry no listeners from earlier tests, so exact listener counts are meaningful.
     vi.stubGlobal(
         'process',
         {
@@ -529,7 +526,7 @@ describe('createNodeLogger', () => {
 
     describe('file stream failure', () => {
         it('should disable file output, report a file diagnostic, and keep console output working', async ({ expect }) => {
-            failFileWrites();
+            failFileWritesAfterOpening();
 
             const streams = mockStreams();
             const onError = vi.fn<OnError>();
@@ -567,7 +564,7 @@ describe('createNodeLogger', () => {
         });
 
         it('should count every in-flight record of a burst as failed when the stream fails', async ({ expect }) => {
-            failFileWrites();
+            failFileWritesAfterOpening();
 
             const onError = vi.fn<OnError>();
             const logger = await createTrackedLogger({
@@ -953,10 +950,11 @@ describe('createNodeLogger', () => {
         });
 
         it('should archive records left in the active file by an earlier period instead of the next one', async ({ expect }) => {
+            // In New York, these two local dates fall on the same UTC day.
+            useFakeClock(new Date(2026, 10, 1, 18, 0));
             const path = join(directory, 'app.log');
             await writeFile(path, 'yesterday\n');
-            // Two days back stays in an earlier local day even across a 25-hour daylight-saving day.
-            const earlier = new Date(Date.now() - (2 * 24 * 60 * 60 * 1000));
+            const earlier = new Date(2026, 9, 31, 23, 30);
             await utimes(path, earlier, earlier);
 
             const logger = await createTrackedLogger({
@@ -1159,14 +1157,19 @@ describe('createNodeLogger', () => {
             expect(onError).toHaveBeenCalledWith(expect.objectContaining({ type: 'console' }));
         });
 
-        it('should settle pending console writes with a diagnostic when the stream emits an error', async ({ expect }) => {
-            const failure = new Error('stream error');
+        it.for([
+            'error',
+            'close',
+        ] as const)('should settle pending console writes with a diagnostic on stream %s', async (event, { expect }) => {
+            const { stdout } = stubProcessStreams();
+            const failure = new Error(event === 'error' ? 'stream error' : 'Console stream closed.');
             mockStreams(() => {});
             const onError = vi.fn<OnError>();
             const logger = await createTrackedLogger({ onError });
 
             const pending = logger.info('x');
-            process.stdout.emit('error', failure);
+            if (event === 'error') stdout.emit('error', failure);
+            else stdout.emit('close');
 
             await expect(pending).resolves.toBeUndefined();
 

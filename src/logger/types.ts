@@ -6,9 +6,7 @@ export type LoggerLevel = 'debug' | 'error' | 'fatal' | 'info' | 'silent' | 'tra
 export type LoggerMethod = 'success' | Exclude<LoggerLevel, 'silent'>;
 
 /**
- * Logging methods never throw or reject for recoverable failures, and awaiting one waits for processing, not
- * guaranteed delivery or fsync. Configuration errors can throw from the factory, `configure()`, `setLevel()`, or
- * `isLevelEnabled()`. Factories freeze the API object; settings remain adjustable through its methods.
+ * Awaiting a log call waits for processing. Delivery and fsync carry no guarantee.
  */
 export interface Logger {
     configure: (options: Pick<LoggerOptions, 'console' | 'icons' | 'prefix' | 'suffix' | 'timestamp'>) => void;
@@ -18,7 +16,7 @@ export interface Logger {
     info: (...args: unknown[]) => SafePromise<void>;
     isLevelEnabled: (level: LoggerLevel | LoggerMethod) => boolean;
 
-    /** `env` restores environment-driven filtering. */
+    /** `env` restores filtering by `LOG_LEVEL`. */
     setLevel: (level: 'env' | LoggerLevel) => void;
     success: (...args: unknown[]) => SafePromise<void>;
     trace: (...args: unknown[]) => SafePromise<void>;
@@ -37,12 +35,12 @@ export interface LoggerDiagnostic {
 }
 
 export interface LoggerOptions {
-    /** Controls record output only, not diagnostics. */
+    /** Diagnostics remain enabled when this is false. */
     console?: boolean;
 
     icons?: boolean;
 
-    /** Overrides LOG_LEVEL; `env` restores the environment-driven threshold. */
+    /** Overrides `LOG_LEVEL`. */
     level?: 'env' | LoggerLevel;
 
     /**

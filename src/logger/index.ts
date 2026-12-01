@@ -9,10 +9,9 @@ import type {
     LoggerOptions,
 } from './types';
 
-/** Awaiting a log call waits for the console invocation, not display. */
 export function createLogger(options: LoggerOptions = {}): Readonly<Logger> {
     const target = globalThis.console;
-    // Looked up per diagnostic so console wrappers installed after creation (error trackers, test spies) see it.
+    // Resolve console.error per diagnostic so wrappers installed later receive it.
     const report = createDiagnosticReporter(options.onError, (message) => target?.error?.(message.trimEnd()));
     const reportConsoleFailure = (error: unknown) => report({
         error,

@@ -17,19 +17,12 @@ import type {
 } from './types';
 
 /**
- * Unsettled console writes, stored on each output stream so every loaded copy of this module shares them. The stream
- * listeners are never removed because a failed stream can emit `error` after its write callback.
+ * Module copies share the pending writes on each stream. Its listeners stay attached to catch errors emitted after the
+ * write callback.
  */
 const pendingConsoleWritesKey = Symbol.for('@kikiutils/shared/logger/node/pending-console-writes');
 
-/**
- * Optional file output is bounded and append-only, with optional rotation; overload drops the newest file record and
- * reports it. Open failures reject the factory. No process signal handlers are installed, so call `close`
- * explicitly.
- *
- * Console output installs one permanent `error`/`close` listener per stdio stream on first write, so stdio errors such
- * as EPIPE do not become uncaught exceptions.
- */
+/** Rejects if file output fails to initialize. */
 export async function createNodeLogger(options: NodeLoggerOptions = {}): Promise<Readonly<NodeLogger>> {
     const report = createDiagnosticReporter(options.onError, (message) => writeSync(2, message));
     let writer: Awaited<ReturnType<typeof createFileWriter>> | undefined;

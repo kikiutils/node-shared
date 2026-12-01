@@ -8,7 +8,6 @@ import { runInNewContext } from 'node:vm';
 import {
     objectEntries,
     objectValues,
-
 } from 'ts-extras';
 import {
     afterEach,
@@ -60,16 +59,13 @@ async function collectEmittedMethods(logger: Record<LoggerMethod, (...args: unkn
     return allMethods.filter((method) => emitted.includes(method));
 }
 
-/**
- * `unhandledRejection` fires after the microtask queue drains, so observation continues for one event-loop turn after
- * the callback.
- */
 async function collectUnhandledRejections(callback: () => Promise<void> | void) {
     const rejections: unknown[] = [];
     const listener = (reason: unknown) => rejections.push(reason);
     process.on('unhandledRejection', listener);
     try {
         await callback();
+        // Node emits unhandledRejection after the microtask queue drains.
         await nextTurn();
     } finally {
         process.off('unhandledRejection', listener);
@@ -197,12 +193,8 @@ describe('createLogger', () => {
             for (const method of allMethods) expect(logger.isLevelEnabled(method)).toBe(expected.includes(method));
         });
 
-        it.for([
-            'warn',
-            ' WARN ',
-            'Warn\n',
-        ])('should read LOG_LEVEL %j with whitespace and case normalization', async (value, { expect }) => {
-            vi.stubEnv('LOG_LEVEL', value);
+        it('should trim whitespace and normalize case in LOG_LEVEL', async ({ expect }) => {
+            vi.stubEnv('LOG_LEVEL', ' WARN\n');
             const onError = vi.fn<OnError>();
             const logger = createLogger({
                 icons: false,
@@ -271,7 +263,6 @@ describe('createLogger', () => {
 
         it('should write the invalid-level diagnostic to the current console.error only when there is no onError', ({ expect }) => {
             vi.stubEnv('LOG_LEVEL', 'verbose');
-            // Created before the spy so a fallback captured at creation would bypass it.
             const logger = createLogger();
             const spies = mockConsole();
 
