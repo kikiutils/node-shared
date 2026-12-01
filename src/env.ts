@@ -1,3 +1,5 @@
+import { objectHasOwn } from 'ts-extras';
+
 export class EnvironmentNotFoundError extends Error {
     readonly key: string;
 
@@ -11,6 +13,7 @@ export class EnvironmentNotFoundError extends Error {
 
 /** @throws EnvironmentNotFoundError if the environment variable is not defined. */
 export function getRequiredEnv(key: string) {
-    if (process.env[key] === undefined) throw new EnvironmentNotFoundError(key);
-    return process.env[key];
+    const value = objectHasOwn(process.env, key) ? process.env[key] : undefined;
+    if (value === undefined) throw new EnvironmentNotFoundError(key);
+    return value;
 }

@@ -32,9 +32,17 @@ describe('getRequiredEnv', () => {
         expect(getRequiredEnv('KIKIUTILS_TEST_VALUE')).toBe(value);
     });
 
-    it('should reject an undefined variable with its key', ({ expect }) => {
-        vi.stubEnv('KIKIUTILS_TEST_VALUE', undefined);
-
-        expect(() => getRequiredEnv('KIKIUTILS_TEST_VALUE')).toThrow(new EnvironmentNotFoundError('KIKIUTILS_TEST_VALUE'));
+    it.for([
+        'KIKIUTILS_TEST_VALUE',
+        'constructor',
+        '__proto__',
+    ])('should reject an unset variable named %s', (key, { expect }) => {
+        const env = process.env;
+        try {
+            process.env = {};
+            expect(() => getRequiredEnv(key)).toThrow(new EnvironmentNotFoundError(key));
+        } finally {
+            process.env = env;
+        }
     });
 });
