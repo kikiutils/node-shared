@@ -47,6 +47,13 @@ export class Path {
         return new Path(nodePath.format(pathObject));
     }
 
+    /** The random suffix is appended directly to the normalized prefix. */
+    static async mkdtemp(prefix: PathLike) {
+        // Bun requires a non-empty prefix even when creating the directory in the current directory.
+        const value = toPathString(prefix) || `.${nodePath.sep}`;
+        return new Path(await fsp.mkdtemp(nodePath.normalize(value)));
+    }
+
     /** Later absolute segments are appended before the result is resolved. */
     static resolve(...paths: PathLike[]) {
         return new Path(...paths).resolve();

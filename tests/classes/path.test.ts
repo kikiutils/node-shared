@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { execFile } from 'node:child_process';
 import { once } from 'node:events';
 import type {
     BigIntStats,
@@ -16,10 +17,14 @@ import {
     join,
     parse,
     resolve,
+    sep,
     toNamespacedPath,
 } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { inspect } from 'node:util';
+import {
+    inspect,
+    promisify,
+} from 'node:util';
 
 import {
     afterEach,
@@ -237,6 +242,52 @@ describe('class Path', () => {
                     recursive: true,
                 },
             );
+        });
+
+        it('should create distinct directories from the same Path and file URL prefix', async ({ expect }) => {
+            const prefix = tempPath.join('暫存 #');
+            const [first, second] = await Promise.all([
+                Path.mkdtemp(prefix),
+                Path.mkdtemp(pathToFileURL(prefix.value)),
+            ]);
+
+            expect(first.value).not.toBe(second.value);
+            for (const directory of [
+                first,
+                second,
+            ]) {
+                expect(directory).toBeInstanceOf(Path);
+                expect(directory.parent.value).toBe(tempPath.value);
+                expect(directory.basename()).toMatch(/^暫存 #.+$/u);
+                expect((await fsp.stat(directory.value)).isDirectory()).toBe(true);
+            }
+        });
+
+        it('should create the directory inside the normalized prefix when it ends with a separator', async ({ expect }) => {
+            const parent = tempPath.join('parent');
+            await parent.mkdir();
+
+            const directory = await Path.mkdtemp(`${parent.value}${sep}missing${sep}..${sep}`);
+
+            expect(directory.parent.value).toBe(parent.value);
+            expect((await fsp.stat(directory.value)).isDirectory()).toBe(true);
+        });
+
+        it('should return a relative directory in the current working directory for an empty prefix', async ({ expect }) => {
+            const pathModule = new URL('../../src/classes/path.ts', import.meta.url).href;
+            const { stdout } = await promisify(execFile)(
+                process.execPath,
+                [
+                    '--input-type=module',
+                    '-e',
+                    `import { Path } from ${JSON.stringify(pathModule)};
+                    process.stdout.write((await Path.mkdtemp('')).value);`,
+                ],
+                { cwd: tempDir },
+            );
+
+            expect(await fsp.readdir(tempDir)).toEqual([stdout]);
+            expect((await fsp.stat(join(tempDir, stdout))).isDirectory()).toBe(true);
         });
 
         it('should forward file reads, writes, and streams to the stored path', async ({ expect }) => {
