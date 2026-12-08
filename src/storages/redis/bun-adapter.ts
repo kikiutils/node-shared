@@ -16,8 +16,7 @@ export interface BunRedisLikeClient extends RedisLikeScriptClient {
 }
 
 // Bun decodes `GETDEL` replies as text, which corrupts binary values, so the script returns the value hex-encoded.
-// TODO: Replace this script with `client.getdel(key, { buffer: true })` once a released Bun includes
-// https://github.com/oven-sh/bun/pull/49499.
+// TODO: Replace this script with `client.getdel(key, { buffer: true })` once a released Bun includes https://github.com/oven-sh/bun/pull/49499.
 // The lookup table cuts the time spent blocking the server while encoding large values.
 const getAndDeleteHexScript = `local value = redis.call("GETDEL", KEYS[1])
 if not value then

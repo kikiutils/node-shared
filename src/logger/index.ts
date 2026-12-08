@@ -30,8 +30,7 @@ export function createLogger(options: LoggerOptions = {}): Readonly<Logger> {
                         ...formatLoggerConsoleArgs(record),
                     );
 
-                    // Console methods replaced by async functions are not awaited, so a slow one cannot stall log
-                    // calls, but their rejections are still contained.
+                    // Console methods replaced by async functions are not awaited, so a slow one cannot stall log calls, but their rejections are still contained.
                     if (typeof (result as PromiseLike<unknown> | undefined)?.then === 'function') {
                         Promise.resolve(result).catch(reportConsoleFailure);
                     }

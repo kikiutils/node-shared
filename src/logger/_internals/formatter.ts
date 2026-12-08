@@ -32,8 +32,7 @@ export function formatLoggerConsoleArgs(record: LoggerRecord): unknown[] {
     const { after, before } = getDecorations(record);
     const format: string[] = [];
     const args: unknown[] = [];
-    // Text goes into the format string with `%` escaped instead of through `%s`: Chromium DevTools re-parses
-    // substituted text, so a message such as `50%d` would otherwise consume the next argument.
+    // Text goes into the format string with `%` escaped instead of through `%s`: Chromium DevTools re-parses substituted text, so a message such as `50%d` would otherwise consume the next argument.
     const escape = (text: string) => text.replaceAll('%', '%%');
     const decorate = ({ css, text }: Decoration) => {
         format.push(`%c${escape(text)}%c`);
