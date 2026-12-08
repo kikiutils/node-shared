@@ -283,7 +283,7 @@ export class Path {
 
     /**
      * Recursively creates this directory and sets `mode` on every directory it creates, leaving existing ones untouched.
-     * `mkdir` alone masks `mode` by the umask and applies it only to the last directory.
+     * `mkdir` alone masks `mode` by the umask, or by the parent's default ACL.
      */
     async makeDirectory(mode: fs.Mode) {
         // Owner access is needed to create the next level; the chmod pass narrows it afterwards.
@@ -474,7 +474,7 @@ export class Path {
             const handle = await fsp.open(temporaryPath, 'wx', mode);
             try {
                 await handle.writeFile(data);
-                // The creation mode is masked by the umask.
+                // The creation mode is masked by the umask, or by the parent's default ACL.
                 if (mode !== undefined) await handle.chmod(mode);
                 // Without it, a crash after the rename can leave an empty file on some file systems.
                 await handle.sync();
