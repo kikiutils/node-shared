@@ -1,4 +1,5 @@
 import { Buffer } from 'node:buffer';
+import { randomBytes } from 'node:crypto';
 import type { Abortable } from 'node:events';
 import {
     createReadStream,
@@ -29,6 +30,18 @@ export class Path {
 
     #hasSeparator(value: string) {
         return value.includes('/') || value.includes(nodePath.sep);
+    }
+
+    // A sibling keeps the rename on one file system, which makes it atomic.
+    async #replaceWithTemporary(create: (temporaryPath: string) => Promise<void>) {
+        const temporaryPath = this.withName(`.${process.pid}-${randomBytes(6).toString('hex')}.tmp`).value;
+        try {
+            await create(temporaryPath);
+            await fsp.rename(temporaryPath, this.#value);
+        } catch (error) {
+            await fsp.rm(temporaryPath, { force: true });
+            throw error;
+        }
     }
 
     get parent() {
@@ -248,6 +261,30 @@ export class Path {
         return await readStats(fsp.lstat, this.#value, opts);
     }
 
+    /**
+     * Recursively creates this directory and sets `mode` on every directory it creates, leaving existing ones untouched.
+     * `mkdir` alone masks `mode` by the umask and applies it only to the last directory.
+     */
+    async makeDirectory(mode: fs.Mode) {
+        // Owner access is needed to create the next level; the chmod pass narrows it afterwards.
+        const first = await fsp.mkdir(
+            this.#value,
+            {
+                mode: toModeNumber(mode) | 0o700,
+                recursive: true,
+            },
+        );
+
+        if (first === undefined) return;
+        // `mkdir` returns the first directory it created, an ancestor of or equal to this path.
+        let directory = first;
+        await fsp.chmod(directory, mode);
+        for (const segment of nodePath.relative(first, this.#value).split(nodePath.sep).filter(Boolean)) {
+            directory = nodePath.join(directory, segment);
+            await fsp.chmod(directory, mode);
+        }
+    }
+
     mkdir(options: fs.MakeDirectoryOptions & { recursive: true }): Promise<string | undefined>;
     mkdir(
         options?:
@@ -366,6 +403,36 @@ export class Path {
         return await fsp.rename(this.#value, toPathString(newPath));
     }
 
+    /**
+     * Writes a sibling temporary file and renames it over this path, so readers see either the old or the new content.
+     * Without `mode`, the existing file's permissions are kept; a new file gets the default permissions.
+     * A symbolic link at this path is replaced, not its target.
+     * On Windows, only the read-only bit of `mode` applies, and replacing a read-only or open file fails.
+     */
+    async replaceFile(data: Parameters<fsp.FileHandle['writeFile']>[0], mode?: fs.Mode) {
+        mode ??= (await this.stat({ throwIfNoEntry: false }))?.mode;
+        if (typeof mode === 'number') mode &= 0o7777;
+        await this.#replaceWithTemporary(async (temporaryPath) => {
+            const handle = await fsp.open(temporaryPath, 'wx', mode);
+            try {
+                await handle.writeFile(data);
+                // The creation mode is masked by the umask.
+                if (mode !== undefined) await handle.chmod(mode);
+                // Without it, a crash after the rename can leave an empty file on some file systems.
+                await handle.sync();
+            } finally {
+                await handle.close();
+            }
+        });
+    }
+
+    /** Creates a sibling temporary symbolic link and renames it over this path. Relative targets resolve from the link's directory. */
+    async replaceSymlink(target: PathLike, type?: 'dir' | 'file' | 'junction' | null) {
+        await this.#replaceWithTemporary(async (temporaryPath) => {
+            await fsp.symlink(toPathString(target), temporaryPath, type);
+        });
+    }
+
     async rm(...args: DropFirstParameters<typeof fsp.rm>) {
         return await fsp.rm(this.#value, ...args);
     }
@@ -453,6 +520,10 @@ async function readStats(
 
         throw error;
     }
+}
+
+function toModeNumber(mode: fs.Mode) {
+    return typeof mode === 'number' ? mode : Number.parseInt(mode, 8);
 }
 
 function toPathString(path: PathLike) {

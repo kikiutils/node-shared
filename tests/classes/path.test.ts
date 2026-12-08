@@ -456,6 +456,95 @@ describe('class Path', () => {
             },
         );
 
+        describe.skipIf(process.platform === 'win32')(
+            'permission-preserving writes',
+            () => {
+                let previousUmask: number;
+
+                beforeEach(() => {
+                    previousUmask = process.umask(0o077);
+                });
+
+                afterEach(() => {
+                    process.umask(previousUmask);
+                });
+
+                const modeOf = async (path: Path) => (await path.stat()).mode & 0o7777;
+
+                it('should set the mode on every created directory and leave existing ones untouched', async ({ expect }) => {
+                    const existing = tempPath.join('existing');
+                    await fsp.mkdir(existing.value, { mode: 0o700 });
+                    const leaf = existing.join('a', 'b');
+
+                    await leaf.makeDirectory(0o755);
+                    await leaf.makeDirectory(0o711);
+
+                    expect(await modeOf(existing)).toBe(0o700);
+                    expect(await modeOf(existing.join('a'))).toBe(0o755);
+                    expect(await modeOf(leaf)).toBe(0o755);
+                });
+
+                it('should create nested directories with a mode that denies the owner write access', async ({ expect }) => {
+                    const parent = tempPath.join('a');
+                    const leaf = parent.join('b');
+
+                    await leaf.makeDirectory(0o555);
+
+                    expect(await modeOf(parent)).toBe(0o555);
+                    expect(await modeOf(leaf)).toBe(0o555);
+                    // Lets the cleanup remove the tree.
+                    await parent.chmod(0o755);
+                });
+
+                it('should replace a symlink itself with a file using the target mode', async ({ expect }) => {
+                    const target = tempPath.join('target.txt');
+                    const link = tempPath.join('link.txt');
+                    await target.writeFile('target');
+                    await target.chmod(0o640);
+                    await link.symlinkTo(target);
+
+                    await link.replaceFile('replaced');
+
+                    await expect(link.isSymbolicLink()).resolves.toBe(false);
+                    expect(await modeOf(link)).toBe(0o640);
+                    await expect(target.readFile('utf8')).resolves.toBe('target');
+                });
+
+                it('should replace a file with the given, existing, or default mode and leave no temporary file', async ({ expect }) => {
+                    const file = tempPath.join('file.txt');
+
+                    await file.replaceFile('new');
+                    expect(await modeOf(file)).toBe(0o600);
+
+                    await file.replaceFile('explicit', 0o644);
+                    expect(await modeOf(file)).toBe(0o644);
+
+                    await file.replaceFile('kept');
+                    await expect(file.readFile('utf8')).resolves.toBe('kept');
+                    expect(await modeOf(file)).toBe(0o644);
+                    expect(await tempPath.readdir()).toEqual(['file.txt']);
+                });
+
+                it('should remove the temporary file when the replacement fails', async ({ expect }) => {
+                    const directory = tempPath.join('directory');
+                    await directory.mkdir();
+                    await directory.join('child').writeFile('');
+
+                    await expect(directory.replaceFile('data', 0o644)).rejects.toMatchObject({ code: 'EISDIR' });
+                    expect(await tempPath.readdir()).toEqual(['directory']);
+                });
+
+                it('should replace an existing symlink', async ({ expect }) => {
+                    const link = tempPath.join('link');
+                    await link.replaceSymlink('first');
+                    await link.replaceSymlink('second');
+
+                    await expect(link.readlink()).resolves.toBe('second');
+                    expect(await tempPath.readdir()).toEqual(['link']);
+                });
+            },
+        );
+
         it('should reject existence checks for errors other than missing paths', async ({ expect }) => {
             const error = Object.assign(new Error('Permission denied'), { code: 'EACCES' });
             vi.mocked(fsp.stat).mockRejectedValue(error);
