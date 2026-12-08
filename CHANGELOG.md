@@ -1,5 +1,17 @@
 # Changelog
 
+## v24.2.1
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v24.2.0...v24.2.1)
+
+### 🩹 Fixes
+
+- **path:** Resolve makeDirectory levels against namespaced paths on Windows ([ff8e7b2](https://github.com/kikiutils/node-shared/commit/ff8e7b2))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v24.2.0
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v24.1.0...v24.2.0)
