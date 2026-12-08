@@ -67,6 +67,26 @@ export class Path {
         return new Path(await fsp.mkdtemp(nodePath.normalize(value)));
     }
 
+    /**
+     * Like `mkdtemp`, but `await using` removes the directory recursively at scope exit, as `fsPromises.mkdtempDisposable` does; a directory already moved away is skipped.
+     */
+    static async mkdtempDisposable(prefix: PathLike): Promise<AsyncDisposable & Path> {
+        const path = await Path.mkdtemp(prefix);
+        // Resolved now so a later `process.chdir` cannot redirect the recursive removal.
+        const absolutePath = path.resolve();
+        return Object.assign(
+            path,
+            {
+                async [Symbol.asyncDispose]() {
+                    await absolutePath.rm({
+                        force: true,
+                        recursive: true,
+                    });
+                },
+            },
+        );
+    }
+
     /** Later absolute segments are appended before the result is resolved. */
     static resolve(...paths: PathLike[]) {
         return new Path(...paths).resolve();
@@ -381,6 +401,42 @@ export class Path {
         return await fsp.readFile(this.#value, options as Parameters<typeof fsp.readFile>[1]);
     }
 
+    readFileIfExists(
+        options?:
+          | (Abortable & {
+              encoding?: null;
+              flag?: fs.OpenMode;
+          })
+          | null,
+    ): Promise<Buffer | undefined>;
+    readFileIfExists(
+        options:
+          | (Abortable & {
+              encoding: BufferEncoding;
+              flag?: fs.OpenMode;
+          })
+          | BufferEncoding,
+    ): Promise<string | undefined>;
+    readFileIfExists(
+        options?:
+            | (
+              & Abortable
+              & fs.ObjectEncodingOptions
+              & { flag?: fs.OpenMode }
+            )
+            | BufferEncoding
+            | null,
+    ): Promise<Buffer | string | undefined>;
+    /** Resolves `undefined` when the path is missing, matching `exists`, without a separate check that could race with deletion. */
+    async readFileIfExists(options?: unknown): Promise<unknown> {
+        try {
+            return await fsp.readFile(this.#value, options as Parameters<typeof fsp.readFile>[1]);
+        } catch (error) {
+            if (isMissingEntryError(error)) return undefined;
+            throw error;
+        }
+    }
+
     readlink(options?: BufferEncoding | fs.ObjectEncodingOptions | null): Promise<string>;
     readlink(options: fs.BufferEncodingOption): Promise<Buffer>;
     readlink(
@@ -502,7 +558,12 @@ export class Path {
     }
 }
 
-// Bun still rejects `ENOTDIR` under `throwIfNoEntry: false`, which Node.js treats as a missing path.
+// Node.js treats `ENOTDIR` as a missing path under `throwIfNoEntry: false`.
+function isMissingEntryError(error: unknown) {
+    return error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ENOTDIR');
+}
+
+// Bun still rejects `ENOTDIR` under `throwIfNoEntry: false`.
 async function readStats(
     read: (path: string, opts?: fs.StatOptions) => Promise<fs.BigIntStats | fs.Stats>,
     path: string,
@@ -511,12 +572,7 @@ async function readStats(
     try {
         return await read(path, opts);
     } catch (error) {
-        if (
-            opts?.throwIfNoEntry === false
-            && error instanceof Error
-            && 'code' in error
-            && (error.code === 'ENOENT' || error.code === 'ENOTDIR')
-        ) return undefined;
+        if (opts?.throwIfNoEntry === false && isMissingEntryError(error)) return undefined;
 
         throw error;
     }

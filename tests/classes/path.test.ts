@@ -290,6 +290,42 @@ describe('class Path', () => {
             expect((await fsp.stat(join(tempDir, stdout))).isDirectory()).toBe(true);
         });
 
+        it('should remove a temporary directory at scope exit unless it was moved away', async ({ expect }) => {
+            let created: Path;
+            {
+                await using directory = await Path.mkdtempDisposable(tempPath.join('scoped-'));
+                created = directory;
+                await directory.join('nested', 'child.txt').makeDirectory(0o755);
+            }
+
+            await expect(created.exists()).resolves.toBe(false);
+
+            const moved = tempPath.join('moved');
+            {
+                await using directory = await Path.mkdtempDisposable(tempPath.join('scoped-'));
+                await directory.rename(moved);
+            }
+
+            await expect(moved.isDirectory()).resolves.toBe(true);
+        });
+
+        it('should read a file only when it exists', async ({ expect }) => {
+            const file = tempPath.join('file.txt');
+            const missing = await file.readFileIfExists('utf8');
+
+            expectTypeOf(missing).toEqualTypeOf<string | undefined>();
+            expect(missing).toBeUndefined();
+
+            await file.writeFile('hello');
+            await expect(file.join('child').readFileIfExists()).resolves.toBeUndefined();
+            const buffer = await file.readFileIfExists();
+
+            expectTypeOf(buffer).toEqualTypeOf<Buffer | undefined>();
+            expect(buffer?.toString()).toBe('hello');
+            await expect(file.readFileIfExists({ encoding: 'utf8' })).resolves.toBe('hello');
+            await expect(tempPath.readFileIfExists()).rejects.toMatchObject({ code: 'EISDIR' });
+        });
+
         it('should forward file reads, writes, and streams to the stored path', async ({ expect }) => {
             const file = tempPath.join('file.txt');
             await file.writeFile('hello world');
