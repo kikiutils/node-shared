@@ -1,5 +1,42 @@
 # Changelog
 
+## v24.1.0
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v24.0.2...v24.1.0)
+
+### 🚀 Enhancements
+
+- Add Path.mkdtemp ([2a385b3](https://github.com/kikiutils/node-shared/commit/2a385b3))
+- **path:** Add atomic file and symlink replacement and mode-preserving recursive mkdir ([98e8ced](https://github.com/kikiutils/node-shared/commit/98e8ced))
+
+### 💅 Refactors
+
+- Tidy up `scripts/generate-package-exports.ts` ([81691a0](https://github.com/kikiutils/node-shared/commit/81691a0))
+- Simplify package export subpath handling ([3da4956](https://github.com/kikiutils/node-shared/commit/3da4956))
+
+### 📖 Documentation
+
+- **path:** Note that replaceFile gives the new file to the writing process ([a6a3c7a](https://github.com/kikiutils/node-shared/commit/a6a3c7a))
+
+### 🏡 Chore
+
+- Update vitest config ([b3dbdb3](https://github.com/kikiutils/node-shared/commit/b3dbdb3))
+- Remove eslint `--concurrency=auto` args ([ca971d9](https://github.com/kikiutils/node-shared/commit/ca971d9))
+- Update vscode settings ([aec3565](https://github.com/kikiutils/node-shared/commit/aec3565))
+- Update editorconfig ([0e1168c](https://github.com/kikiutils/node-shared/commit/0e1168c))
+- Update fam script ([205d65b](https://github.com/kikiutils/node-shared/commit/205d65b))
+- Update `generate-package-exports.ts` ([4aed860](https://github.com/kikiutils/node-shared/commit/4aed860))
+- Upgrade deps ([16af64a](https://github.com/kikiutils/node-shared/commit/16af64a))
+- Upgrade deps ([e2e8091](https://github.com/kikiutils/node-shared/commit/e2e8091))
+
+### 🎨 Styles
+
+- Join wrapped comments onto single lines ([4ec0bf9](https://github.com/kikiutils/node-shared/commit/4ec0bf9))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v24.0.2
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v24.0.1...v24.0.2)
