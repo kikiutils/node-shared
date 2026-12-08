@@ -290,6 +290,17 @@ describe('class Path', () => {
             expect((await fsp.stat(join(tempDir, stdout))).isDirectory()).toBe(true);
         });
 
+        it('should remove a tree and ignore a missing path', async ({ expect }) => {
+            const directory = tempPath.join('tree');
+            await directory.join('nested').mkdir({ recursive: true });
+            await directory.join('nested', 'child.txt').writeFile('');
+
+            await directory.remove();
+            await directory.remove();
+
+            await expect(directory.exists()).resolves.toBe(false);
+        });
+
         it('should remove a temporary directory at scope exit unless it was moved away', async ({ expect }) => {
             let created: Path;
             {

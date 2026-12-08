@@ -78,10 +78,7 @@ export class Path {
             path,
             {
                 async [Symbol.asyncDispose]() {
-                    await absolutePath.rm({
-                        force: true,
-                        recursive: true,
-                    });
+                    await absolutePath.remove();
                 },
             },
         );
@@ -455,6 +452,17 @@ export class Path {
     ): Promise<Buffer | string>;
     async realpath(options?: unknown): Promise<unknown> {
         return await fsp.realpath(this.#value, options as Parameters<typeof fsp.realpath>[1]);
+    }
+
+    /** Removes this path and everything under it, like `rm -rf`; a missing path is ignored. Symbolic links are removed, not followed. */
+    async remove() {
+        await fsp.rm(
+            this.#value,
+            {
+                force: true,
+                recursive: true,
+            },
+        );
     }
 
     async rename(newPath: PathLike) {
