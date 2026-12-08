@@ -1,5 +1,25 @@
 # Changelog
 
+## v24.3.0
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v24.2.1...v24.3.0)
+
+### 🚀 Enhancements
+
+- **path:** Add remove for recursive forced removal ([b1546bd](https://github.com/kikiutils/node-shared/commit/b1546bd))
+
+### 📖 Documentation
+
+- **path:** Note that a parent's default ACL also masks the creation mode ([26db566](https://github.com/kikiutils/node-shared/commit/26db566))
+
+### 🏡 Chore
+
+- Upgrade deps ([e5a6df2](https://github.com/kikiutils/node-shared/commit/e5a6df2))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v24.2.1
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v24.2.0...v24.2.1)
