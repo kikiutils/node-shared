@@ -1,5 +1,21 @@
 # Changelog
 
+## v24.2.0
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v24.1.0...v24.2.0)
+
+### 🚀 Enhancements
+
+- **path:** Add disposable temporary directories and readFileIfExists ([db36e19](https://github.com/kikiutils/node-shared/commit/db36e19))
+
+### 🏡 Chore
+
+- Upgrade deps ([5d878c7](https://github.com/kikiutils/node-shared/commit/5d878c7))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v24.1.0
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v24.0.2...v24.1.0)
