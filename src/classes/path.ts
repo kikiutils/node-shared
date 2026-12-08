@@ -299,7 +299,9 @@ export class Path {
         // `mkdir` returns the first directory it created, an ancestor of or equal to this path.
         let directory = first;
         await fsp.chmod(directory, mode);
-        for (const segment of nodePath.relative(first, this.#value).split(nodePath.sep).filter(Boolean)) {
+        // Node.js on Windows returns `first` in `\\?\` form, which `relative` treats as a different root.
+        const remaining = nodePath.relative(nodePath.toNamespacedPath(first), nodePath.toNamespacedPath(this.#value));
+        for (const segment of remaining.split(nodePath.sep).filter(Boolean)) {
             directory = nodePath.join(directory, segment);
             await fsp.chmod(directory, mode);
         }
