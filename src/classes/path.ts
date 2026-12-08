@@ -406,7 +406,7 @@ export class Path {
     /**
      * Writes a sibling temporary file and renames it over this path, so readers see either the old or the new content.
      * Without `mode`, the existing file's permissions are kept; a new file gets the default permissions.
-     * A symbolic link at this path is replaced, not its target.
+     * A symbolic link at this path is replaced, not its target, and the new file is owned by the writing process.
      * On Windows, only the read-only bit of `mode` applies, and replacing a read-only or open file fails.
      */
     async replaceFile(data: Parameters<fsp.FileHandle['writeFile']>[0], mode?: fs.Mode) {
