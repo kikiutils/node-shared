@@ -1,5 +1,23 @@
 # Changelog
 
+## v24.4.0
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v24.3.0...v24.4.0)
+
+### 🚀 Enhancements
+
+- **path:** Let replaceFile set the owner and keep it on root edits ([a2315cc](https://github.com/kikiutils/node-shared/commit/a2315cc))
+
+### 🏡 Chore
+
+- **scripts:** Unify the shell script header ([8d787db](https://github.com/kikiutils/node-shared/commit/8d787db))
+- **pnpm:** Disable workspace skills ([338b8c9](https://github.com/kikiutils/node-shared/commit/338b8c9))
+- Upgrade deps ([01ff56e](https://github.com/kikiutils/node-shared/commit/01ff56e))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v24.3.0
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v24.2.1...v24.3.0)
