@@ -572,6 +572,35 @@ describe('class Path', () => {
                     expect(await tempPath.readdir()).toEqual(['file.txt']);
                 });
 
+                it('should keep the setuid bit when the owner is set or kept', async ({ expect }) => {
+                    const file = tempPath.join('setuid');
+                    const owner = {
+                        gid: process.getgid!(),
+                        uid: process.getuid!(),
+                    };
+
+                    await file.replaceFile(
+                        'explicit',
+                        {
+                            ...owner,
+                            mode: 0o4755,
+                        },
+                    );
+
+                    expect(await modeOf(file)).toBe(0o4755);
+
+                    // As root, an edit keeps the owner, which is set before the mode.
+                    const geteuid = vi.spyOn(process, 'geteuid').mockReturnValue(0);
+                    try {
+                        await file.replaceFile('edited');
+                    } finally {
+                        geteuid.mockRestore();
+                    }
+
+                    await expect(file.readFile('utf8')).resolves.toBe('edited');
+                    expect(await modeOf(file)).toBe(0o4755);
+                });
+
                 it('should remove the temporary file when the replacement fails', async ({ expect }) => {
                     const directory = tempPath.join('directory');
                     await directory.mkdir();

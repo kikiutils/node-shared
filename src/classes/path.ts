@@ -20,6 +20,12 @@ export type PathWatchOptions = Omit<fsp.WatchOptions, 'encoding' | 'overflow'> &
     overflow?: 'error' | 'ignore';
 };
 
+export interface ReplaceFileOptions {
+    gid?: number;
+    mode?: fs.Mode;
+    uid?: number;
+}
+
 /** Renaming a file leaves its `Path` pointing to the original location. */
 export class Path {
     readonly #value: string;
@@ -471,16 +477,34 @@ export class Path {
 
     /**
      * Writes a sibling temporary file and renames it over this path, so readers see either the old or the new content.
-     * Without `mode`, the existing file's permissions are kept; a new file gets the default permissions.
-     * A symbolic link at this path is replaced, not its target, and the new file is owned by the writing process.
-     * On Windows, only the read-only bit of `mode` applies, and replacing a read-only or open file fails.
+     * Without `mode`, the existing file's permissions are kept and, when running as root, its owner too; otherwise the file gets `mode` or the default permissions and is owned by the writing process.
+     * Explicit `uid` and `gid` override the owner, subject to OS permissions.
+     * A symbolic link at this path is replaced, not its target.
+     * On Windows, only the read-only bit of `mode` applies, owners are ignored, and replacing a read-only or open file fails.
      */
-    async replaceFile(data: Parameters<fsp.FileHandle['writeFile']>[0], mode?: fs.Mode) {
-        mode ??= (await this.stat({ throwIfNoEntry: false }))?.mode;
+    async replaceFile(data: Parameters<fsp.FileHandle['writeFile']>[0], modeOrOptions?: fs.Mode | ReplaceFileOptions) {
+        let {
+            gid,
+            mode,
+            uid,
+        } = typeof modeOrOptions === 'object' ? modeOrOptions : { mode: modeOrOptions };
+
+        if (mode === undefined) {
+            const stat = await this.stat({ throwIfNoEntry: false });
+            mode = stat?.mode;
+            // Only root can give the file to another user.
+            if (stat && process.geteuid?.() === 0) {
+                uid ??= stat.uid;
+                gid ??= stat.gid;
+            }
+        }
+
         if (typeof mode === 'number') mode &= 0o7777;
         await this.#replaceWithTemporary(async (temporaryPath) => {
             const handle = await fsp.open(temporaryPath, 'wx', mode);
             try {
+                // Before writing, so the data is never readable under the temporary owner, and before the mode, since changing the owner clears the setuid and setgid bits.
+                if (uid !== undefined || gid !== undefined) await handle.chown(uid ?? -1, gid ?? -1);
                 await handle.writeFile(data);
                 // The creation mode is masked by the umask, or by the parent's default ACL.
                 if (mode !== undefined) await handle.chmod(mode);
