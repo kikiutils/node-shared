@@ -142,10 +142,26 @@ describe('getDateRangeFromDate', () => {
     });
 
     it('should preserve leap-month boundaries and an exclusive next-day end', ({ expect }) => {
-        const result = getDateRangeFromDate(new Date(2024, 2, 31, 12), 'lastMonth', { setEndDateToNextDayStart: true });
+        const result = getDateRangeFromDate(new Date(2024, 2, 31, 12), 'lastMonth', { exclusiveEnd: true });
 
         expect(result.startDate.getTime()).toBe(new Date(2024, 1, 1).getTime());
         expect(result.endDate.getTime()).toBe(new Date(2024, 2, 1).getTime());
+    });
+
+    it.for([
+        [
+            { setEndDateToNextDayStart: true },
+            new Date(2024, 2, 1),
+        ],
+        [
+            {
+                exclusiveEnd: false,
+                setEndDateToNextDayStart: true,
+            },
+            new Date(2024, 2, 1, 0, 0, 0, -1),
+        ],
+    ] as const)('should honor the deprecated exclusive-end option unless exclusiveEnd is set: %j', ([options, end], { expect }) => {
+        expect(getDateRangeFromDate(new Date(2024, 1, 15), 'thisMonth', options).endDate.getTime()).toBe(end.getTime());
     });
 
     // The Santiago run in the test script covers repeated and skipped midnights.
@@ -172,7 +188,7 @@ describe('getDateRangeFromDate', () => {
                     referenceDate,
                     type,
                     {
-                        setEndDateToNextDayStart: true,
+                        exclusiveEnd: true,
                         weekStartsOn,
                     },
                 );

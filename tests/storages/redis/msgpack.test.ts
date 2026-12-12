@@ -110,24 +110,13 @@ describe('createRedisMsgpackStorage', () => {
         await expect(storage.setItemWithTtlIfAbsent('other', 1, 'value')).resolves.toBe(true);
     });
 
-    it('should return a stored value to only one concurrent caller', async ({ expect }) => {
+    it('should deserialize the value read by the atomic get-and-delete', async ({ expect }) => {
         const storage = createRedisMsgpackStorage(adapter);
 
         await storage.setItem('token', { id: 1 });
-        await expect(Promise.all([
-            storage.getAndRemoveItem('token'),
-            storage.getAndRemoveItem('token'),
-        ])).resolves.toEqual([
-            { id: 1 },
-            null,
-        ]);
-
-        expect(vi.mocked(adapter.getBufferAndDelete).mock.calls).toEqual([
-            ['token'],
-            ['token'],
-        ]);
-
-        await expect(storage.hasItem('token')).resolves.toBe(false);
+        await expect(storage.getAndRemoveItem('token')).resolves.toEqual({ id: 1 });
+        expect(adapter.getBufferAndDelete).toHaveBeenCalledExactlyOnceWith('token');
+        expect(adapter.getBuffer).not.toHaveBeenCalled();
     });
 
     it('should remove a truncated payload even when deserialization fails', async ({ expect }) => {

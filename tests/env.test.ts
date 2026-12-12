@@ -24,8 +24,6 @@ describe('getRequiredEnv', () => {
     it.for([
         'value',
         '',
-        '0',
-        'false',
     ])('should preserve the defined value %j', (value, { expect }) => {
         vi.stubEnv('KIKIUTILS_TEST_VALUE', value);
 

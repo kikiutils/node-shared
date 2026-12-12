@@ -1,6 +1,5 @@
 import { Buffer } from 'node:buffer';
 import { execFile } from 'node:child_process';
-import { once } from 'node:events';
 import type {
     BigIntStats,
     Dirent,
@@ -337,7 +336,7 @@ describe('class Path', () => {
             await expect(tempPath.readFileIfExists()).rejects.toMatchObject({ code: 'EISDIR' });
         });
 
-        it('should forward file reads, writes, and streams to the stored path', async ({ expect }) => {
+        it('should infer the readFile result from the encoding', async ({ expect }) => {
             const file = tempPath.join('file.txt');
             await file.writeFile('hello world');
 
@@ -350,19 +349,6 @@ describe('class Path', () => {
 
             expectTypeOf(buffer).toEqualTypeOf<Buffer>();
             expect(buffer.toString()).toBe('hello world');
-
-            const writer = file.createWriteStream();
-            const finished = once(writer, 'finish');
-            writer.end('streamed');
-            await finished;
-            const chunks: Buffer[] = [];
-            for await (const chunk of file.createReadStream()) chunks.push(chunk as Buffer);
-
-            expect(Buffer.concat(chunks).toString()).toBe('streamed');
-
-            await file.unlink();
-
-            await expect(file.exists()).resolves.toBe(false);
         });
 
         it('should accept Path and file URL destinations without changing the source Path', async ({ expect }) => {

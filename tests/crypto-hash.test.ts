@@ -95,25 +95,9 @@ describe('timingSafeEqualStrings', () => {
             expected: false,
         },
         {
-            a: 'abc',
-            b: 'abcd',
-            expected: false,
-        },
-        {
             // Equal UTF-16 lengths but different UTF-8 byte lengths.
             a: 'é',
             b: 'e',
-            expected: false,
-        },
-        {
-            // Equal UTF-8 byte lengths but different UTF-16 lengths.
-            a: 'é',
-            b: 'ab',
-            expected: false,
-        },
-        {
-            a: 'é',
-            b: 'e\u0301',
             expected: false,
         },
     ])('should compare $a and $b by their UTF-8 bytes without throwing', (

@@ -27,6 +27,8 @@ export function getDateRangeFromDate(
     type: DateRangeType,
     options?: {
         /** Return the next period's start as an exclusive end. */
+        exclusiveEnd?: boolean;
+        /** @deprecated Use `exclusiveEnd`. */
         setEndDateToNextDayStart?: boolean;
         weekStartsOn?: dateFns.Day;
     },
@@ -54,9 +56,11 @@ export function getDateRangeFromDate(
         default: throw new TypeError(`Unsupported date range type: ${type}`);
     }
 
+    // eslint-disable-next-line ts/no-deprecated -- Kept until the deprecated option is removed.
+    const exclusiveEnd = options?.exclusiveEnd ?? options?.setEndDateToNextDayStart;
     // Subtracting a millisecond keeps a repeated daylight-saving hour at the end of the range.
     return {
-        endDate: options?.setEndDateToNextDayStart ? nextStartDate : nextStartDate.subMilliseconds(1),
+        endDate: exclusiveEnd ? nextStartDate : nextStartDate.subMilliseconds(1),
         startDate,
     };
 }

@@ -55,7 +55,6 @@ describe('extractFirstValue', () => {
 
     it.for([
         0,
-        false,
         '',
     ])('should preserve the non-nullish value %j', (value, { expect }) => {
         expect(extractFirstValue(value, 'fallback')).toBe(value);

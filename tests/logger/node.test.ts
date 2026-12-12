@@ -269,9 +269,12 @@ describe('createNodeLogger', () => {
             await expect(readFile(path, 'utf8')).resolves.toBe('one\ntwo\n');
         });
 
-        it('should not create a file when file is omitted or false', async ({ expect }) => {
+        it.for([
+            undefined,
+            false,
+        ] as const)('should not create a file when file is %j', async (file, { expect }) => {
             mockStreams();
-            const logger = await createTrackedLogger({ file: false });
+            const logger = await createTrackedLogger({ file });
 
             await logger.info('console only');
             await logger.close();
@@ -1129,9 +1132,19 @@ describe('createNodeLogger', () => {
             await expect(readFile(path, 'utf8')).resolves.toBe(expectedInfo + expectedError);
         });
 
-        it('should report a console diagnostic and still resolve when a console write fails', async ({ expect }) => {
+        it.for([
+            'the write callback receives an error',
+            'write() throws synchronously',
+        ])('should report a console diagnostic and still resolve when %s', async (mode, { expect }) => {
             const failure = new Error('stdout broke');
-            mockStreams((callback) => callback?.(failure));
+            if (mode === 'write() throws synchronously') {
+                vi.spyOn(process.stdout, 'write').mockImplementation(() => {
+                    throw failure;
+                });
+            } else {
+                mockStreams((callback) => callback?.(failure));
+            }
+
             const onError = vi.fn<OnError>();
             const logger = await createTrackedLogger({ onError });
 
@@ -1142,19 +1155,6 @@ describe('createNodeLogger', () => {
                 error: failure,
                 type: 'console',
             }));
-        });
-
-        it('should report a console diagnostic and still resolve when write() throws synchronously', async ({ expect }) => {
-            vi.spyOn(process.stdout, 'write').mockImplementation(() => {
-                throw new Error('sync failure');
-            });
-
-            const onError = vi.fn<OnError>();
-            const logger = await createTrackedLogger({ onError });
-
-            await expect(logger.info('x')).resolves.toBeUndefined();
-
-            expect(onError).toHaveBeenCalledWith(expect.objectContaining({ type: 'console' }));
         });
 
         it.for([

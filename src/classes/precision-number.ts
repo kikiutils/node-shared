@@ -23,7 +23,6 @@ const decimalStringPattern = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/;
 
 export type PrecisionNumberValue = Decimal.Value | PrecisionNumber;
 
-/** Arithmetic, rounding, and `clamp` return a new instance with the same format configuration. */
 export class PrecisionNumber {
     readonly #decimalPlaces: number;
     readonly #rounding: Decimal.Rounding;
@@ -99,7 +98,6 @@ export class PrecisionNumber {
         return new PrecisionNumber(value, decimalPlaces, rounding).value;
     }
 
-    /** Rounds once after summing every value. */
     static sum(
         values: Iterable<PrecisionNumberValue>,
         decimalPlaces: number = 2,

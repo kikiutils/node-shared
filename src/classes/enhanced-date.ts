@@ -1,6 +1,6 @@
 import * as dateFns from 'date-fns';
 
-/** Arithmetic and boundary methods return independent dates. Month and year arithmetic clamps to the last day. */
+/** Month and year arithmetic clamps to the last day. */
 export class EnhancedDate extends Date {
     // Fake timers replace the global Date after this class has bound its base constructor.
     constructor(...args: [] | [value: Date | number | string] | [year: number, monthIndex: number, date?: number, hours?: number, minutes?: number, seconds?: number, milliseconds?: number]) {
