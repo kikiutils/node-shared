@@ -481,6 +481,8 @@ export class Path {
      * Explicit `uid` and `gid` override the owner, subject to OS permissions.
      * A symbolic link at this path is replaced, not its target.
      * On Windows, only the read-only bit of `mode` applies, owners are ignored, and replacing a read-only or open file fails.
+     * Skips the write, keeping the mtime, when a regular file already has the same bytes and the given `mode`, `uid`, and `gid`; string and `ArrayBufferView` data only.
+     * @returns Whether the file was written.
      */
     async replaceFile(data: Parameters<fsp.FileHandle['writeFile']>[0], modeOrOptions?: fs.Mode | ReplaceFileOptions) {
         let {
@@ -489,8 +491,9 @@ export class Path {
             uid,
         } = typeof modeOrOptions === 'object' ? modeOrOptions : { mode: modeOrOptions };
 
+        const entry = await this.lstat({ throwIfNoEntry: false });
         if (mode === undefined) {
-            const stat = await this.stat({ throwIfNoEntry: false });
+            const stat = entry?.isSymbolicLink() ? await this.stat({ throwIfNoEntry: false }) : entry;
             mode = stat?.mode;
             // Only root can give the file to another user.
             if (stat && process.geteuid?.() === 0) {
@@ -500,6 +503,26 @@ export class Path {
         }
 
         if (typeof mode === 'number') mode &= 0o7777;
+        if (entry?.isFile()) {
+            let content: Buffer | undefined;
+            if (typeof data === 'string') content = Buffer.from(data);
+            else if (ArrayBuffer.isView(data)) content = Buffer.from(data.buffer, data.byteOffset, data.byteLength);
+
+            if (
+                content?.length === entry.size
+                && (entry.mode & 0o7777) === toModeNumber(mode!)
+                && (uid === undefined || uid === entry.uid)
+                && (gid === undefined || gid === entry.gid)
+            ) {
+                try {
+                    if (content.equals(await fsp.readFile(this.#value))) return false;
+                } catch (error) {
+                    // The directory may still allow replacing a file this process cannot read.
+                    if (!(error instanceof Error && 'code' in error && error.code === 'EACCES')) throw error;
+                }
+            }
+        }
+
         await this.#replaceWithTemporary(async (temporaryPath) => {
             const handle = await fsp.open(temporaryPath, 'wx', mode);
             try {
@@ -514,6 +537,8 @@ export class Path {
                 await handle.close();
             }
         });
+
+        return true;
     }
 
     /** Creates a sibling temporary symbolic link and renames it over this path. Relative targets resolve from the link's directory. */

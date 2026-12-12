@@ -572,6 +572,34 @@ describe('class Path', () => {
                     expect(await tempPath.readdir()).toEqual(['file.txt']);
                 });
 
+                it('should skip the write only when the content, mode, and owner already match', async ({ expect }) => {
+                    const file = tempPath.join('file.txt');
+                    await expect(file.replaceFile('same', 0o644)).resolves.toBe(true);
+                    const past = new Date('2000-01-01T00:00:00Z');
+                    await file.utimes(past, past);
+
+                    await expect(file.replaceFile('same')).resolves.toBe(false);
+                    await expect(file.replaceFile(Buffer.from('xsamex').subarray(1, 5), '644')).resolves.toBe(false);
+                    await expect(file.replaceFile('same', { uid: process.getuid!() })).resolves.toBe(false);
+                    expect((await file.stat()).mtime).toEqual(past);
+
+                    await expect(file.replaceFile('same', 0o600)).resolves.toBe(true);
+                    expect(await modeOf(file)).toBe(0o600);
+                    await expect(file.replaceFile('diff')).resolves.toBe(true);
+                    await expect(file.readFile('utf8')).resolves.toBe('diff');
+                });
+
+                it.skipIf(process.geteuid?.() === 0)(
+                    'should replace an unreadable file with the same size and mode',
+                    async ({ expect }) => {
+                        const file = tempPath.join('file.txt');
+                        await file.replaceFile('same', 0o200);
+
+                        await expect(file.replaceFile('same')).resolves.toBe(true);
+                        expect(await modeOf(file)).toBe(0o200);
+                    },
+                );
+
                 it('should keep the setuid bit when the owner is set or kept', async ({ expect }) => {
                     const file = tempPath.join('setuid');
                     const owner = {
