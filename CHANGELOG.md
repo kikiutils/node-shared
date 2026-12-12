@@ -1,5 +1,18 @@
 # Changelog
 
+## v24.5.0
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v24.4.0...v24.5.0)
+
+### 🚀 Enhancements
+
+- **path:** Skip unchanged writes in replaceFile ([164f1bc](https://github.com/kikiutils/node-shared/commit/164f1bc))
+- **datetime:** Add exclusiveEnd to getDateRangeFromDate ([a938b23](https://github.com/kikiutils/node-shared/commit/a938b23))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v24.4.0
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v24.3.0...v24.4.0)
