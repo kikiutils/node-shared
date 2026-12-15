@@ -11,9 +11,9 @@ export class EnvironmentNotFoundError extends Error {
     }
 }
 
-/** @throws EnvironmentNotFoundError if the environment variable is not defined. */
+/** @throws EnvironmentNotFoundError if the environment variable is unset or empty. */
 export function getRequiredEnv(key: string) {
     const value = objectHasOwn(process.env, key) ? process.env[key] : undefined;
-    if (value === undefined) throw new EnvironmentNotFoundError(key);
+    if (!value) throw new EnvironmentNotFoundError(key);
     return value;
 }

@@ -21,13 +21,16 @@ describe('class EnvironmentNotFoundError', () => {
 });
 
 describe('getRequiredEnv', () => {
-    it.for([
-        'value',
-        '',
-    ])('should preserve the defined value %j', (value, { expect }) => {
-        vi.stubEnv('KIKIUTILS_TEST_VALUE', value);
+    it('should return a non-empty value', ({ expect }) => {
+        vi.stubEnv('KIKIUTILS_TEST_VALUE', 'value');
 
-        expect(getRequiredEnv('KIKIUTILS_TEST_VALUE')).toBe(value);
+        expect(getRequiredEnv('KIKIUTILS_TEST_VALUE')).toBe('value');
+    });
+
+    it('should reject an empty variable', ({ expect }) => {
+        vi.stubEnv('KIKIUTILS_TEST_VALUE', '');
+
+        expect(() => getRequiredEnv('KIKIUTILS_TEST_VALUE')).toThrow(new EnvironmentNotFoundError('KIKIUTILS_TEST_VALUE'));
     });
 
     it.for([
