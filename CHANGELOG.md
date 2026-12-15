@@ -1,5 +1,25 @@
 # Changelog
 
+## v25.0.0
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v24.6.0...v25.0.0)
+
+### 🩹 Fixes
+
+- **env:** ⚠️  Reject empty values in getRequiredEnv ([b75c944](https://github.com/kikiutils/node-shared/commit/b75c944))
+
+### 🏡 Chore
+
+- Upgrade deps ([2ed6327](https://github.com/kikiutils/node-shared/commit/2ed6327))
+
+#### ⚠️ Breaking Changes
+
+- **env:** ⚠️  Reject empty values in getRequiredEnv ([b75c944](https://github.com/kikiutils/node-shared/commit/b75c944))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v24.6.0
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v24.5.0...v24.6.0)
