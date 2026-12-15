@@ -10,9 +10,22 @@ export async function copyBlobToClipboard(blob: Blob, options?: ClipboardItemOpt
     }
 }
 
-export async function copyTextToClipboard(text: string) {
+/**
+ * Pass a pending `Promise<string>` instead of awaiting it first: the clipboard write starts synchronously
+ * within the user activation, which Safari requires, and the text is filled in once the promise resolves.
+ */
+export async function copyTextToClipboard(text: Promise<string> | string) {
     try {
-        await navigator.clipboard.writeText(text);
+        if (typeof text === 'string') await navigator.clipboard.writeText(text);
+        else {
+            const blob = text.then((value) => new Blob([value], { type: 'text/plain' }));
+            blob.catch(() => {
+                // write() still receives the rejection; this only avoids an unhandled rejection when write() is never reached.
+            });
+
+            await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+        }
+
         return true;
     } catch {
         return false;

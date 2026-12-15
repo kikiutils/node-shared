@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { setImmediate } from 'node:timers/promises';
+
 import {
     afterEach,
     beforeEach,
@@ -17,11 +19,11 @@ const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard'
 
 class TestClipboardItem {
     // Public instance properties
-    readonly data: Record<string, Blob>;
+    readonly data: Record<string, Blob | Promise<Blob>>;
     readonly options?: ClipboardItemOptions;
 
     // Constructor
-    constructor(data: Record<string, Blob>, options?: ClipboardItemOptions) {
+    constructor(data: Record<string, Blob | Promise<Blob>>, options?: ClipboardItemOptions) {
         this.data = data;
         this.options = options;
     }
@@ -113,5 +115,47 @@ describe('copyTextToClipboard', () => {
         setClipboard(clipboard);
 
         await expect(copyTextToClipboard('hello')).resolves.toBe(false);
+    });
+
+    it('should start clipboard.write before the text promise resolves', async ({ expect }) => {
+        const write = vi.fn(async (items: TestClipboardItem[]) => {
+            await items[0]!.data['text/plain'];
+        });
+
+        setClipboard({ write });
+        const { promise, resolve } = Promise.withResolvers<string>();
+        const result = copyTextToClipboard(promise);
+
+        expect(write).toHaveBeenCalledTimes(1);
+        resolve('hello');
+        await expect(result).resolves.toBe(true);
+        const blob = await write.mock.calls[0]![0][0]!.data['text/plain']!;
+
+        expect(blob.type).toBe('text/plain');
+        await expect(blob.text()).resolves.toBe('hello');
+    });
+
+    it('should resolve to false when the text promise rejects', async ({ expect }) => {
+        setClipboard({
+            write: async (items: TestClipboardItem[]) => {
+                await items[0]!.data['text/plain'];
+            },
+        });
+
+        await expect(copyTextToClipboard(Promise.reject(new Error('request failed')))).resolves.toBe(false);
+    });
+
+    it('should not leave an unhandled rejection when the clipboard API is unavailable', async ({ expect }) => {
+        setClipboard(undefined);
+        const onUnhandledRejection = vi.fn<(reason: unknown) => void>();
+        process.on('unhandledRejection', onUnhandledRejection);
+        const { promise, reject } = Promise.withResolvers<string>();
+
+        await expect(copyTextToClipboard(promise)).resolves.toBe(false);
+        reject(new Error('request failed'));
+        await setImmediate();
+        process.off('unhandledRejection', onUnhandledRejection);
+
+        expect(onUnhandledRejection).not.toHaveBeenCalled();
     });
 });
