@@ -1,5 +1,21 @@
 # Changelog
 
+## v25.0.1
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v25.0.0...v25.0.1)
+
+### 🩹 Fixes
+
+- **clipboard:** Fall back to execCommand for strings when the Clipboard API is unavailable ([a058b91](https://github.com/kikiutils/node-shared/commit/a058b91))
+
+### 🏡 Chore
+
+- Upgrade deps ([8e4b016](https://github.com/kikiutils/node-shared/commit/8e4b016))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v25.0.0
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v24.6.0...v25.0.0)
