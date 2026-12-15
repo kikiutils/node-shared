@@ -108,10 +108,24 @@ describe('copyTextToClipboard', () => {
         expect(writeText).toHaveBeenCalledWith('hello');
     });
 
+    it('should not report success for an empty selection even when the copy command succeeds', async ({
+        expect,
+        onTestFinished,
+    }) => {
+        setClipboard(undefined);
+        Object.assign(document, { execCommand: () => true });
+        onTestFinished(() => {
+            Reflect.deleteProperty(document, 'execCommand');
+        });
+
+        await expect(copyTextToClipboard('first')).resolves.toBe(true);
+        await expect(copyTextToClipboard('')).resolves.toBe(false);
+    });
+
     it.for([
         undefined,
         { writeText: vi.fn<Clipboard['writeText']>().mockRejectedValue(new Error('denied')) },
-    ])('should resolve to false when the clipboard API is unavailable or fails: %j', async (clipboard, { expect }) => {
+    ])('should resolve to false when neither copy API exists or writeText rejects: %j', async (clipboard, { expect }) => {
         setClipboard(clipboard);
 
         await expect(copyTextToClipboard('hello')).resolves.toBe(false);
