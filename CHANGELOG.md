@@ -1,5 +1,22 @@
 # Changelog
 
+## v24.6.0
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v24.5.0...v24.6.0)
+
+### 🚀 Enhancements
+
+- **clipboard:** Accept Promise<string> in copyTextToClipboard ([fc3650d](https://github.com/kikiutils/node-shared/commit/fc3650d))
+- **crypto-hash:** Add sha1, sha224, sha384 and sha512 helpers ([528f001](https://github.com/kikiutils/node-shared/commit/528f001))
+
+### 🏡 Chore
+
+- Upgrade deps ([e02c5cc](https://github.com/kikiutils/node-shared/commit/e02c5cc))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v24.5.0
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v24.4.0...v24.5.0)
