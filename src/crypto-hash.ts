@@ -19,7 +19,11 @@ export function timingSafeEqualStrings(a: string, b: string) {
 }
 
 export const cryptoMd5 = /* @__PURE__ */ createCryptoHashFunction('md5');
+export const cryptoSha1 = /* @__PURE__ */ createCryptoHashFunction('sha1');
+export const cryptoSha224 = /* @__PURE__ */ createCryptoHashFunction('sha224');
 export const cryptoSha256 = /* @__PURE__ */ createCryptoHashFunction('sha256');
+export const cryptoSha384 = /* @__PURE__ */ createCryptoHashFunction('sha384');
+export const cryptoSha512 = /* @__PURE__ */ createCryptoHashFunction('sha512');
 export const cryptoSha3224 = /* @__PURE__ */ createCryptoHashFunction('sha3-224');
 export const cryptoSha3256 = /* @__PURE__ */ createCryptoHashFunction('sha3-256');
 export const cryptoSha3384 = /* @__PURE__ */ createCryptoHashFunction('sha3-384');
