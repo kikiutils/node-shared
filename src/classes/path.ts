@@ -4,6 +4,7 @@ import type { Abortable } from 'node:events';
 import {
     createReadStream,
     createWriteStream,
+    openAsBlob,
 } from 'node:fs';
 import type * as fs from 'node:fs';
 import * as fsp from 'node:fs/promises';
@@ -118,6 +119,10 @@ export class Path {
 
     isAbsolute() {
         return nodePath.isAbsolute(this.#value);
+    }
+
+    matchesGlob(pattern: string) {
+        return nodePath.matchesGlob(this.#value, pattern);
     }
 
     normalize() {
@@ -242,6 +247,11 @@ export class Path {
         );
     }
 
+    /** Creates this path as a hard link to `existingPath`. */
+    async hardLinkTo(existingPath: PathLike) {
+        return await fsp.link(toPathString(existingPath), this.#value);
+    }
+
     async isDirectory() {
         return (await this.stat({ throwIfNoEntry: false }))?.isDirectory() ?? false;
     }
@@ -254,9 +264,13 @@ export class Path {
         return (await this.lstat({ throwIfNoEntry: false }))?.isSymbolicLink() ?? false;
     }
 
+    async lchown(...args: DropFirstParameters<typeof fsp.lchown>) {
+        return await fsp.lchown(this.#value, ...args);
+    }
+
     lstat(
         opts?: fs.StatOptions & {
-            bigint?: false;
+            bigint?: false | undefined;
             throwIfNoEntry?: true;
         },
     ): Promise<fs.Stats>;
@@ -268,7 +282,7 @@ export class Path {
     ): Promise<fs.BigIntStats>;
     lstat(
         opts: fs.StatOptions & {
-            bigint?: false;
+            bigint?: false | undefined;
             throwIfNoEntry: false;
         },
     ): Promise<fs.Stats | undefined>;
@@ -282,6 +296,10 @@ export class Path {
     lstat(opts?: fs.StatOptions): Promise<fs.BigIntStats | fs.Stats | undefined>;
     async lstat(opts?: fs.StatOptions): Promise<fs.BigIntStats | fs.Stats | undefined> {
         return await readStats(fsp.lstat, this.#value, opts);
+    }
+
+    async lutimes(...args: DropFirstParameters<typeof fsp.lutimes>) {
+        return await fsp.lutimes(this.#value, ...args);
     }
 
     /**
@@ -324,6 +342,11 @@ export class Path {
 
     async open(...args: DropFirstParameters<typeof fsp.open>) {
         return await fsp.open(this.#value, ...args);
+    }
+
+    /** Bun resolves for a missing file and rejects only when the blob is read. */
+    async openAsBlob(...args: DropFirstParameters<typeof openAsBlob>) {
+        return await openAsBlob(this.#value, ...args);
     }
 
     async opendir(...args: DropFirstParameters<typeof fsp.opendir>) {
@@ -558,7 +581,7 @@ export class Path {
 
     stat(
         opts?: fs.StatOptions & {
-            bigint?: false;
+            bigint?: false | undefined;
             throwIfNoEntry?: true;
         },
     ): Promise<fs.Stats>;
@@ -570,7 +593,7 @@ export class Path {
     ): Promise<fs.BigIntStats>;
     stat(
         opts: fs.StatOptions & {
-            bigint?: false;
+            bigint?: false | undefined;
             throwIfNoEntry: false;
         },
     ): Promise<fs.Stats | undefined>;
@@ -584,6 +607,13 @@ export class Path {
     stat(opts?: fs.StatOptions): Promise<fs.BigIntStats | fs.Stats | undefined>;
     async stat(opts?: fs.StatOptions): Promise<fs.BigIntStats | fs.Stats | undefined> {
         return await readStats(fsp.stat, this.#value, opts);
+    }
+
+    statfs(opts?: fs.StatFsOptions & { bigint?: false | undefined }): Promise<fs.StatsFs>;
+    statfs(opts: fs.StatFsOptions & { bigint: true }): Promise<fs.BigIntStatsFs>;
+    statfs(opts?: fs.StatFsOptions): Promise<fs.BigIntStatsFs | fs.StatsFs>;
+    async statfs(opts?: fs.StatFsOptions): Promise<fs.BigIntStatsFs | fs.StatsFs> {
+        return await fsp.statfs(this.#value, opts);
     }
 
     /** Relative targets resolve from the link's directory. */
