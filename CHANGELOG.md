@@ -1,5 +1,17 @@
 # Changelog
 
+## v25.1.0
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v25.0.1...v25.1.0)
+
+### 🚀 Enhancements
+
+- **path:** Add lchown, lutimes, hardLinkTo, statfs, openAsBlob, and matchesGlob ([1999b4e](https://github.com/kikiutils/node-shared/commit/1999b4e))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v25.0.1
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v25.0.0...v25.0.1)
