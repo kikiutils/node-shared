@@ -112,6 +112,32 @@ describe('createLruKeyedStore', () => {
         expect(store.getItem(1)).toBe('value');
     });
 
+    it('should apply an explicit TTL to an existing entry even when the cache keeps TTLs on update', ({ expect }) => {
+        let now = 1000;
+        const cache = new LRUCache<string, string>({
+            max: 1,
+            noUpdateTTL: true,
+            perf: { now: () => now },
+            ttl: 1000,
+            ttlResolution: 0,
+        });
+
+        const store = createLruKeyedStore<string>(cache)((id: number) => `item:${id}`);
+        store.setItem('first', 1);
+        now += 100;
+        store.setItem('second', 1);
+
+        expect(store.getItemTtlMilliseconds(1)).toBe(900);
+        store.setItemWithTtl(5000, 'third', 1);
+
+        expect(store.getItemTtlMilliseconds(1)).toBe(5000);
+        store.setItemWithTtl(0, 'fourth', 1);
+        now += 10_000;
+
+        expect(store.getItemTtlMilliseconds(1)).toBe(Infinity);
+        expect(store.getItem(1)).toBe('fourth');
+    });
+
     it.for([
         -1,
         Number.NaN,

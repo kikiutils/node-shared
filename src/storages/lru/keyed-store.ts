@@ -4,6 +4,7 @@ import type { LRUCache } from 'lru-cache';
  * Reads return the cached value by reference. Oversized writes and `undefined` values remove previous values.
  * `getItemTtlMilliseconds` returns `Infinity` for no expiry, `0` for a missing key, and a negative value for an unpurged
  * expired entry. Writing with a TTL of `0` disables expiry.
+ * An explicit TTL also replaces an existing entry's TTL when the cache sets `noUpdateTTL`.
  */
 export function createLruKeyedStore<D = unknown>(lruInstance: LRUCache<string, NonNullable<D>>) {
     return <P extends unknown[]>(keyFn: (...args: P) => string) => Object.freeze({
@@ -29,6 +30,7 @@ function setLruItem<V extends NonNullable<unknown>>(cache: LRUCache<string, V>, 
         ttl === undefined
             ? { status }
             : {
+                noUpdateTTL: false,
                 status,
                 ttl,
             },
