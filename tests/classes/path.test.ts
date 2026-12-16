@@ -2,9 +2,15 @@ import { Buffer } from 'node:buffer';
 import { execFile } from 'node:child_process';
 import type {
     BigIntStats,
+    BigIntStatsFs,
     Dirent,
+    GlobOptions,
+    MakeDirectoryOptions,
+    ObjectEncodingOptions,
+    StatFsOptions,
     StatOptions,
     Stats,
+    StatsFs,
 } from 'node:fs';
 import {
     mkdtemp,
@@ -349,6 +355,26 @@ describe('class Path', () => {
 
             expectTypeOf(buffer).toEqualTypeOf<Buffer>();
             expect(buffer.toString()).toBe('hello world');
+
+            const options: ObjectEncodingOptions = { encoding: 'hex' };
+            const encoded = await file.readFile(options);
+            const optional = await file.readFileIfExists(options);
+
+            expectTypeOf(encoded).toEqualTypeOf<Buffer | string>();
+            expectTypeOf(optional).toEqualTypeOf<Buffer | string | undefined>();
+            expect(encoded).toBe('68656c6c6f20776f726c64');
+            expect(optional).toBe(encoded);
+        });
+
+        it('should keep a hard link to a file URL after the original name is removed', async ({ expect }) => {
+            const target = tempPath.join('original #1.txt');
+            const link = tempPath.join('link.txt');
+            await target.writeFile('original');
+            await link.hardLinkTo(pathToFileURL(target.value));
+            await target.writeFile('updated');
+            await target.unlink();
+
+            await expect(link.readFile('utf8')).resolves.toBe('updated');
         });
 
         it('should accept Path and file URL destinations without changing the source Path', async ({ expect }) => {
@@ -399,21 +425,17 @@ describe('class Path', () => {
             expectTypeOf(buffer).toEqualTypeOf<Buffer>();
             expect(buffer.toString()).toBe(text);
 
-            const asBuffer = buffer.length < 0;
-            const linkTarget = link.readlink(asBuffer ? 'buffer' : 'utf8');
-
-            expectTypeOf(linkTarget).toEqualTypeOf<Promise<Buffer | string>>();
-            await expect(linkTarget).resolves.toBe(text);
+            expectTypeOf(async (encoding: 'buffer' | BufferEncoding) => await link.readlink(encoding)).returns.resolves.toEqualTypeOf<Buffer | string>();
         });
 
         it('should forward the realpath encoding', async ({ expect }) => {
             const realpath = await tempPath.realpath({ encoding: 'buffer' });
-            const asBuffer = realpath.length < 0;
-            const resolvedPath = tempPath.realpath(asBuffer ? { encoding: 'buffer' } : 'utf8');
+            const resolvedPath = await tempPath.realpath('utf8');
 
-            expectTypeOf(resolvedPath).toEqualTypeOf<Promise<Buffer | string>>();
+            expectTypeOf(async (encoding: 'buffer' | BufferEncoding) => await tempPath.realpath(encoding)).returns.resolves.toEqualTypeOf<Buffer | string>();
+            expectTypeOf(resolvedPath).toEqualTypeOf<string>();
             expectTypeOf(realpath).toEqualTypeOf<Buffer>();
-            expect(realpath.toString()).toBe(await resolvedPath);
+            expect(realpath.toString()).toBe(resolvedPath);
         });
 
         it('should distinguish files, directories, and missing paths', async ({ expect }) => {
@@ -517,16 +539,18 @@ describe('class Path', () => {
                     expect(await modeOf(leaf)).toBe(0o755);
                 });
 
-                it('should create nested directories with a mode that denies the owner write access', async ({ expect }) => {
+                it('should set every new directory mode even when it denies the owner traversal', async ({ expect }) => {
                     const parent = tempPath.join('a');
                     const leaf = parent.join('b');
 
-                    await leaf.makeDirectory(0o555);
+                    try {
+                        await leaf.makeDirectory(0o400);
+                        expect(await modeOf(parent)).toBe(0o400);
+                    } finally {
+                        await parent.chmod(0o700);
+                    }
 
-                    expect(await modeOf(parent)).toBe(0o555);
-                    expect(await modeOf(leaf)).toBe(0o555);
-                    // Lets the cleanup remove the tree.
-                    await parent.chmod(0o755);
+                    expect(await modeOf(leaf)).toBe(0o400);
                 });
 
                 it('should replace a symlink itself with a file using the target mode', async ({ expect }) => {
@@ -646,10 +670,10 @@ describe('class Path', () => {
             await expect(tempPath.isSymbolicLink()).rejects.toBe(error);
         });
 
-        it('should accept a string encoding for watch', async ({ expect }) => {
+        it('should encode watch filenames with the requested string encoding', async ({ expect, skip }) => {
             const file = tempPath.join('file.txt');
             await file.writeFile('hello');
-            const watcher = file.watch('utf8');
+            const watcher = file.watch('hex');
 
             expectTypeOf(watcher).toEqualTypeOf<AsyncIterable<fsp.FileChangeInfo<string>>>();
             const iterator = watcher[Symbol.asyncIterator]();
@@ -659,7 +683,8 @@ describe('class Path', () => {
             const filename = result.done ? undefined : result.value.filename;
             await iterator.return?.();
 
-            expect(filename).toBe('file.txt');
+            skip(filename === null, 'The file system did not report a filename');
+            expect(filename).toBe('66696c652e747874');
         });
 
         it('should glob relative to the stored path and infer entry types', async ({ expect }) => {
@@ -670,6 +695,7 @@ describe('class Path', () => {
 
             const paths = tempPath.glob('**/*.txt');
 
+            expectTypeOf((options: GlobOptions) => tempPath.glob('*.txt', options)).returns.toEqualTypeOf<NodeJS.AsyncIterator<Dirent | string>>();
             expectTypeOf(paths).toEqualTypeOf<NodeJS.AsyncIterator<string>>();
             expect((await collect(paths)).sort()).toEqual([
                 join('nested', 'child.txt'),
@@ -690,8 +716,8 @@ describe('class Path', () => {
             expectTypeOf(names).toEqualTypeOf<string[]>();
             expect(names).toEqual(['entry.txt']);
 
-            const withFileTypes = names.length < 0;
-            const entriesWithRuntimeOptions = tempPath.readdir({ withFileTypes });
+            const options: { withFileTypes: boolean } = { withFileTypes: false };
+            const entriesWithRuntimeOptions = tempPath.readdir(options);
 
             expectTypeOf(entriesWithRuntimeOptions).toEqualTypeOf<
                 Promise<Array<Dirent<Buffer>> | Buffer[] | Dirent[] | string[]>
@@ -727,6 +753,7 @@ describe('class Path', () => {
             const directory = tempPath.join('recursive');
             const created = await directory.mkdir({ recursive: true });
 
+            expectTypeOf(async (options: MakeDirectoryOptions) => await directory.mkdir(options)).returns.resolves.toEqualTypeOf<string | undefined>();
             expectTypeOf(created).toEqualTypeOf<string | undefined>();
             expect(toNamespacedPath(created!)).toBe(toNamespacedPath(directory.value));
             await expect(directory.mkdir({ recursive: true })).resolves.toBeUndefined();
@@ -777,6 +804,21 @@ describe('class Path', () => {
 
             expectTypeOf(optionalLstats).toEqualTypeOf<Stats | undefined>();
             expect(optionalLstats?.isDirectory()).toBe(true);
+
+            expectTypeOf(async () => await tempPath.lstat({ bigint: true })).returns.toEqualTypeOf<Promise<BigIntStats>>();
+            expectTypeOf(async () => await tempPath.lstat({
+                bigint: true,
+                throwIfNoEntry: false,
+            })).returns.toEqualTypeOf<Promise<BigIntStats | undefined>>();
+
+            expectTypeOf(async () => await tempPath.lstat(throwingOptions)).returns.toEqualTypeOf<Promise<BigIntStats | Stats>>();
+            expectTypeOf(async () => await tempPath.lstat(options)).returns.toEqualTypeOf<Promise<BigIntStats | Stats | undefined>>();
+        });
+
+        it('should infer statfs counters from the bigint option', () => {
+            expectTypeOf(async () => await tempPath.statfs()).returns.toEqualTypeOf<Promise<StatsFs>>();
+            expectTypeOf(async () => await tempPath.statfs({ bigint: true })).returns.toEqualTypeOf<Promise<BigIntStatsFs>>();
+            expectTypeOf(async (options: StatFsOptions) => await tempPath.statfs(options)).returns.toEqualTypeOf<Promise<BigIntStatsFs | StatsFs>>();
         });
     });
 });

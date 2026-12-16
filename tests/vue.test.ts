@@ -1,6 +1,7 @@
 import {
     beforeEach,
     describe,
+    expectTypeOf,
     it,
     vi,
 } from 'vitest';
@@ -41,8 +42,9 @@ describe('usePreserveScroll', () => {
             scrollTop: 34,
         };
 
-        const containerRef = shallowRef(element as HTMLElement);
+        const containerRef = shallowRef<null | SVGElement>(element as SVGElement);
 
+        expectTypeOf(usePreserveScroll).toBeCallableWith(containerRef);
         usePreserveScroll(containerRef);
 
         expect(lifecycleCallbacks.activated).toHaveLength(1);

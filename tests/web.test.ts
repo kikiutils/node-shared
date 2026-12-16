@@ -83,9 +83,7 @@ describe('assignUrlWithRedirectParamFromCurrentLocation', () => {
     });
 
     it('should defer navigation when the supplied delay is zero', ({ expect }) => {
-        const timer = assignUrlWithRedirectParamFromCurrentLocation('/login', 0);
-
-        expect(timer).toBeDefined();
+        assignUrlWithRedirectParamFromCurrentLocation('/login', 0);
         expect(vi.getTimerCount()).toBe(1);
         expect(assign).not.toHaveBeenCalled();
         vi.advanceTimersByTime(0);

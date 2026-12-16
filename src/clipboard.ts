@@ -1,6 +1,4 @@
-// The async Clipboard API requires a secure context and may require user activation.
-
-/** The browser must support the blob's MIME type for clipboard writes. */
+/** Requires a secure context and support for the blob's MIME type. Browsers may require user activation. */
 export async function copyBlobToClipboard(blob: Blob, options?: ClipboardItemOptions) {
     try {
         // eslint-disable-next-line no-restricted-syntax -- The rule directs blob writes here.
@@ -12,7 +10,7 @@ export async function copyBlobToClipboard(blob: Blob, options?: ClipboardItemOpt
 }
 
 /**
- * Outside secure contexts, only strings can use the synchronous fallback during user activation.
+ * Only strings can use the synchronous fallback when the Clipboard API is unavailable.
  * For async text, pass the pending promise directly so the write starts during user activation as Safari requires.
  */
 export async function copyTextToClipboard(text: Promise<string> | string) {
@@ -25,10 +23,10 @@ export async function copyTextToClipboard(text: Promise<string> | string) {
         } else {
             const blob = text.then((value) => new Blob([value], { type: 'text/plain' }));
             blob.catch(() => {
-                // write() still receives the rejection; this only avoids an unhandled rejection when write() is never reached.
+                // Observe rejections even if setup fails before write() receives the promise.
             });
 
-            // eslint-disable-next-line no-restricted-syntax -- Safari needs the write to start before the promise resolves.
+            // eslint-disable-next-line no-restricted-syntax -- The rule directs text writes here.
             await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
         }
 

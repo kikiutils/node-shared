@@ -74,12 +74,9 @@ export class Path {
         return new Path(await fsp.mkdtemp(nodePath.normalize(value)));
     }
 
-    /**
-     * Like `mkdtemp`, but `await using` removes the directory recursively at scope exit, as `fsPromises.mkdtempDisposable` does; a directory already moved away is skipped.
-     */
+    /** `await using` recursively removes the original path at scope exit, even if the working directory changes. */
     static async mkdtempDisposable(prefix: PathLike): Promise<AsyncDisposable & Path> {
         const path = await Path.mkdtemp(prefix);
-        // Resolved now so a later `process.chdir` cannot redirect the recursive removal.
         const absolutePath = path.resolve();
         return Object.assign(
             path,
@@ -247,7 +244,6 @@ export class Path {
         );
     }
 
-    /** Creates this path as a hard link to `existingPath`. */
     async hardLinkTo(existingPath: PathLike) {
         return await fsp.link(toPathString(existingPath), this.#value);
     }
@@ -302,13 +298,10 @@ export class Path {
         return await fsp.lutimes(this.#value, ...args);
     }
 
-    /**
-     * Recursively creates this directory and sets `mode` on every directory it creates, leaving existing ones untouched.
-     * `mkdir` alone masks `mode` by the umask, or by the parent's default ACL.
-     */
+    /** Recursively applies `mode` to newly created directories only, despite the umask or inherited default ACL. */
     async makeDirectory(mode: fs.Mode) {
-        // Owner access is needed to create the next level; the chmod pass narrows it afterwards.
-        const first = await fsp.mkdir(
+        // Keep owner access until all descendants have their final permissions.
+        const firstCreated = await fsp.mkdir(
             this.#value,
             {
                 mode: toModeNumber(mode) | 0o700,
@@ -316,16 +309,15 @@ export class Path {
             },
         );
 
-        if (first === undefined) return;
-        // `mkdir` returns the first directory it created, an ancestor of or equal to this path.
-        let directory = first;
-        await fsp.chmod(directory, mode);
-        // Node.js on Windows returns `first` in `\\?\` form, which `relative` treats as a different root.
-        const remaining = nodePath.relative(nodePath.toNamespacedPath(first), nodePath.toNamespacedPath(this.#value));
-        for (const segment of remaining.split(nodePath.sep).filter(Boolean)) {
-            directory = nodePath.join(directory, segment);
-            await fsp.chmod(directory, mode);
+        if (firstCreated === undefined) return;
+        // Windows returns a `\\?\` path. Both arguments to `relative` must use the same namespace.
+        let remaining = nodePath.relative(nodePath.toNamespacedPath(firstCreated), nodePath.toNamespacedPath(this.#value));
+        while (remaining) {
+            await fsp.chmod(nodePath.join(firstCreated, remaining), mode);
+            remaining = nodePath.parse(remaining).dir;
         }
+
+        await fsp.chmod(firstCreated, mode);
     }
 
     mkdir(options: fs.MakeDirectoryOptions & { recursive: true }): Promise<string | undefined>;
@@ -429,6 +421,7 @@ export class Path {
         return await fsp.readFile(this.#value, options as Parameters<typeof fsp.readFile>[1]);
     }
 
+    /** Returns `undefined` for a missing path without racing a separate existence check. */
     readFileIfExists(
         options?:
           | (Abortable & {
@@ -455,7 +448,6 @@ export class Path {
             | BufferEncoding
             | null,
     ): Promise<Buffer | string | undefined>;
-    /** Resolves `undefined` when the path is missing, matching `exists`, without a separate check that could race with deletion. */
     async readFileIfExists(options?: unknown): Promise<unknown> {
         try {
             return await fsp.readFile(this.#value, options as Parameters<typeof fsp.readFile>[1]);
@@ -483,7 +475,7 @@ export class Path {
         return await fsp.realpath(this.#value, options as Parameters<typeof fsp.realpath>[1]);
     }
 
-    /** Removes this path and everything under it, like `rm -rf`; a missing path is ignored. Symbolic links are removed, not followed. */
+    /** Removes trees recursively, ignores missing paths and unlinks symlinks without following them. */
     async remove() {
         await fsp.rm(
             this.#value,
@@ -499,13 +491,12 @@ export class Path {
     }
 
     /**
-     * Writes a sibling temporary file and renames it over this path, so readers see either the old or the new content.
-     * Without `mode`, the existing file's permissions are kept and, when running as root, its owner too; otherwise the file gets `mode` or the default permissions and is owned by the writing process.
-     * Explicit `uid` and `gid` override the owner, subject to OS permissions.
-     * A symbolic link at this path is replaced, not its target.
-     * On Windows, only the read-only bit of `mode` applies, owners are ignored, and replacing a read-only or open file fails.
-     * Skips the write, keeping the mtime, when a regular file already has the same bytes and the given `mode`, `uid`, and `gid`; string and `ArrayBufferView` data only.
-     * @returns Whether the file was written.
+     * Atomically replaces the entry, including a symlink itself. Omitting `mode` inherits the target's mode
+     * and, for root, its owner. Explicit `uid` and `gid` take precedence.
+     * Windows only applies the read-only bit and ignores ownership. A read-only file or an open handle
+     * that denies deletion can block replacement.
+     * @returns `false` if a regular file already matches the string or view bytes and requested metadata.
+     * Skipping the write preserves mtime.
      */
     async replaceFile(data: Parameters<fsp.FileHandle['writeFile']>[0], modeOrOptions?: fs.Mode | ReplaceFileOptions) {
         let {
@@ -549,7 +540,7 @@ export class Path {
         await this.#replaceWithTemporary(async (temporaryPath) => {
             const handle = await fsp.open(temporaryPath, 'wx', mode);
             try {
-                // Before writing, so the data is never readable under the temporary owner, and before the mode, since changing the owner clears the setuid and setgid bits.
+                // Set ownership before exposing data. Both chown and writes can clear setuid and setgid.
                 if (uid !== undefined || gid !== undefined) await handle.chown(uid ?? -1, gid ?? -1);
                 await handle.writeFile(data);
                 // The creation mode is masked by the umask, or by the parent's default ACL.
@@ -564,7 +555,7 @@ export class Path {
         return true;
     }
 
-    /** Creates a sibling temporary symbolic link and renames it over this path. Relative targets resolve from the link's directory. */
+    /** Atomically replaces the entry. Relative targets resolve from the link's directory. */
     async replaceSymlink(target: PathLike, type?: 'dir' | 'file' | 'junction' | null) {
         await this.#replaceWithTemporary(async (temporaryPath) => {
             await fsp.symlink(toPathString(target), temporaryPath, type);

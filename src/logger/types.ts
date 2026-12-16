@@ -1,13 +1,11 @@
 import type { SafePromise } from '../types';
 
-/** Minimum severity to emit; `success` uses the same threshold as `info`. */
+/** `success` uses the same threshold as `info`. */
 export type LoggerLevel = 'debug' | 'error' | 'fatal' | 'info' | 'silent' | 'trace' | 'warn';
 
 export type LoggerMethod = 'success' | Exclude<LoggerLevel, 'silent'>;
 
-/**
- * Awaiting a log call waits for processing. Delivery and fsync carry no guarantee.
- */
+/** Log calls settle after processing even if delivery failed. They do not wait for fsync. */
 export interface Logger {
     configure: (options: Pick<LoggerOptions, 'console' | 'icons' | 'prefix' | 'suffix' | 'timestamp'>) => void;
     debug: (...args: unknown[]) => SafePromise<void>;
@@ -23,7 +21,7 @@ export interface Logger {
     warn: (...args: unknown[]) => SafePromise<void>;
 }
 
-/** A shallow-frozen failure notification; nested error values retain their original ownership. */
+/** The notification is shallow-frozen. Nested errors can still be mutable. */
 export interface LoggerDiagnostic {
     error?: unknown;
     message: string;
@@ -40,13 +38,10 @@ export interface LoggerOptions {
 
     icons?: boolean;
 
-    /** Overrides `LOG_LEVEL`. */
+    /** Explicit levels override `LOG_LEVEL`. */
     level?: 'env' | LoggerLevel;
 
-    /**
-     * Best-effort, rate-limited notification that replaces the stderr or `console.error` fallback; failures in this
-     * callback are contained.
-     */
+    /** Replaces stderr or `console.error`. Calls are rate-limited per type and may overlap. Failures are contained. */
     onError?: (event: Readonly<LoggerDiagnostic>) => void;
     prefix?: string;
     suffix?: string;

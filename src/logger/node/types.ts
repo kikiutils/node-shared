@@ -31,10 +31,7 @@ export interface LoggerFileOptions {
     /** Includes bytes already submitted to the stream. Overload drops the newest file record. */
     maxPendingBytes?: number;
 
-    /**
-     * Resolved once at creation. The file is opened in append mode and must have a single writer: another logger or
-     * process writing or rotating the same path can lose records.
-     */
+    /** Resolved once and opened for append. Use a single writer to avoid losing records during rotation. */
     path: PathLike;
 
     rotate?: false | LoggerRotationOptions;

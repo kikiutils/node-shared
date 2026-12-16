@@ -1,6 +1,7 @@
 import {
     beforeEach,
     describe,
+    expectTypeOf,
     it,
     vi,
 } from 'vitest';
@@ -76,7 +77,9 @@ describe('createRedisMsgpackStorage', () => {
             setBufferWithTtl: async () => undefined,
         });
 
-        await expect(storage.getItem('missing')).resolves.toBeNull();
+        const missing = await storage.getItem('missing');
+        expectTypeOf(missing).toBeUnknown();
+        expect(missing).toBeNull();
         await expect(storage.getAndRemoveItem('missing')).resolves.toBeNull();
         await expect(storage.setItem('key', 'value')).resolves.toBe(false);
         await expect(storage.setItemWithTtl('key', 60, 'value')).resolves.toBe(false);
@@ -99,7 +102,9 @@ describe('createRedisMsgpackStorage', () => {
         await expect(storage.setItemWithTtlIfAbsent('cooldown', 60, 1)).resolves.toBe(true);
         expect(adapter.setBufferWithTtlIfAbsent).toHaveBeenCalledWith('cooldown', 60, expect.any(Uint8Array));
         await expect(storage.setItemWithTtlIfAbsent('cooldown', 30, 2)).resolves.toBe(false);
-        await expect(storage.getItem('cooldown')).resolves.toBe(1);
+        const value = await storage.getItem<number>('cooldown');
+        expectTypeOf(value).toEqualTypeOf<null | number>();
+        expect(value).toBe(1);
         await expect(storage.getItemTtlSeconds('cooldown')).resolves.toBe(60);
     });
 
@@ -114,7 +119,9 @@ describe('createRedisMsgpackStorage', () => {
         const storage = createRedisMsgpackStorage(adapter);
 
         await storage.setItem('token', { id: 1 });
-        await expect(storage.getAndRemoveItem('token')).resolves.toEqual({ id: 1 });
+        const token = await storage.getAndRemoveItem<{ id: number }>('token');
+        expectTypeOf(token).toEqualTypeOf<null | { id: number }>();
+        expect(token).toEqual({ id: 1 });
         expect(adapter.getBufferAndDelete).toHaveBeenCalledExactlyOnceWith('token');
         expect(adapter.getBuffer).not.toHaveBeenCalled();
     });
@@ -123,7 +130,7 @@ describe('createRedisMsgpackStorage', () => {
         const storage = createRedisMsgpackStorage(adapter);
         await adapter.setBuffer('token', Uint8Array.of(0xD9, 0x01));
 
-        await expect(storage.getAndRemoveItem('token')).rejects.toThrow(Error);
+        await expect(storage.getAndRemoveItem('token')).rejects.toMatchObject({ incomplete: true });
         await expect(storage.getItem('token')).resolves.toBeNull();
     });
 

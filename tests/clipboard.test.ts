@@ -18,11 +18,9 @@ import {
 const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
 
 class TestClipboardItem {
-    // Public instance properties
     readonly data: Record<string, Blob | Promise<Blob>>;
-    readonly options?: ClipboardItemOptions;
+    readonly options: ClipboardItemOptions | undefined;
 
-    // Constructor
     constructor(data: Record<string, Blob | Promise<Blob>>, options?: ClipboardItemOptions) {
         this.data = data;
         this.options = options;
@@ -55,7 +53,7 @@ describe('copyBlobToClipboard', () => {
         setClipboard({ write });
 
         const blob = new Blob(['hello'], { type: 'text/plain' });
-        const options = { presentationStyle: 'inline' } as ClipboardItemOptions;
+        const options = { presentationStyle: 'inline' } satisfies ClipboardItemOptions;
 
         await expect(copyBlobToClipboard(blob, options)).resolves.toBe(true);
         expect(write).toHaveBeenCalledTimes(1);
@@ -108,18 +106,57 @@ describe('copyTextToClipboard', () => {
         expect(writeText).toHaveBeenCalledWith('hello');
     });
 
-    it('should not report success for an empty selection even when the copy command succeeds', async ({
-        expect,
-        onTestFinished,
-    }) => {
+    it('should copy the full selection inside a dialog, restore focus and reject empty text', async ({ expect, onTestFinished }) => {
         setClipboard(undefined);
-        Object.assign(document, { execCommand: () => true });
+        const dialog = document.createElement('dialog');
+        const button = document.createElement('button');
+        dialog.append(button);
+        document.body.append(dialog);
+        dialog.open = true;
+        button.focus();
+        let selected: string | undefined;
+        const copy = vi.fn(() => {
+            const field = document.activeElement;
+            if (field instanceof HTMLTextAreaElement && dialog.contains(field)) {
+                selected = field.value.slice(field.selectionStart, field.selectionEnd);
+            }
+
+            return true;
+        });
+
+        Object.assign(document, { execCommand: copy });
         onTestFinished(() => {
+            dialog.remove();
             Reflect.deleteProperty(document, 'execCommand');
         });
 
-        await expect(copyTextToClipboard('first')).resolves.toBe(true);
+        await expect(copyTextToClipboard('第一行\n😀')).resolves.toBe(true);
+        expect(selected).toBe('第一行\n😀');
+        expect(document.activeElement).toBe(button);
+        expect(document.querySelector('textarea')).toBeNull();
         await expect(copyTextToClipboard('')).resolves.toBe(false);
+        expect(copy).toHaveBeenCalledExactlyOnceWith('copy');
+    });
+
+    it('should cancel the copy if a focus trap moves focus away from the selection', async ({ expect, onTestFinished }) => {
+        setClipboard(undefined);
+        const button = document.createElement('button');
+        document.body.append(button);
+        button.focus();
+        const redirectFocus = () => button.focus();
+        document.addEventListener('focusin', redirectFocus, { once: true });
+        const copy = vi.fn(() => true);
+        Object.assign(document, { execCommand: copy });
+        onTestFinished(() => {
+            document.removeEventListener('focusin', redirectFocus);
+            button.remove();
+            Reflect.deleteProperty(document, 'execCommand');
+        });
+
+        await expect(copyTextToClipboard('blocked')).resolves.toBe(false);
+        expect(copy).not.toHaveBeenCalled();
+        expect(document.querySelector('textarea')).toBeNull();
+        expect(document.activeElement).toBe(button);
     });
 
     it.for([

@@ -31,6 +31,7 @@ import { Path } from '../../src/classes/path';
 import { PrecisionNumber } from '../../src/classes/precision-number';
 import { createNodeLogger } from '../../src/logger/node';
 import type {
+    LoggerFileOptions,
     NodeLogger,
     NodeLoggerOptions,
 } from '../../src/logger/node/types';
@@ -270,11 +271,11 @@ describe('createNodeLogger', () => {
         });
 
         it.for([
-            undefined,
-            false,
-        ] as const)('should not create a file when file is %j', async (file, { expect }) => {
+            {},
+            { file: false },
+        ] as const)('should not create a file with options %j', async (options, { expect }) => {
             mockStreams();
-            const logger = await createTrackedLogger({ file });
+            const logger = await createTrackedLogger(options);
 
             await logger.info('console only');
             await logger.close();
@@ -282,7 +283,7 @@ describe('createNodeLogger', () => {
             await expect(readdir(directory)).resolves.toEqual([]);
         });
 
-        it.for<[string, (path: string) => NodeLoggerOptions['file']]>([
+        it.for<[string, (path: string) => LoggerFileOptions]>([
             [
                 'a string',
                 (path) => ({ path }),
@@ -495,7 +496,6 @@ describe('createNodeLogger', () => {
 
             await logger.close();
 
-            // Path normalizes separators per platform, so the expected text comes from the instance.
             await expect(readFile(path, 'utf8')).resolves.toBe(`${filePath.value} 1.50\n`);
         });
 
@@ -883,20 +883,20 @@ describe('createNodeLogger', () => {
         it.for([
             [
                 'gzip',
-                undefined,
+                {},
             ],
             [
                 'plain-text',
-                false,
+                { compress: false },
             ],
-        ] as const)('should rotate by size into at most maxFiles %s history files', async ([, compress], { expect }) => {
+        ] as const)('should rotate by size into at most maxFiles %s history files', async ([format, options], { expect }) => {
             const path = join(directory, 'app.log');
             const logger = await createTrackedLogger({
                 console: false,
                 file: {
                     path,
                     rotate: {
-                        compress,
+                        ...options,
                         maxFiles: 2,
                         maxFileSize: '1K',
                     },
@@ -914,9 +914,9 @@ describe('createNodeLogger', () => {
             const texts = [await readFile(path, 'utf8')];
             for (const name of history) {
                 const content = await readFile(join(directory, name));
-                texts.push(compress === false ? content.toString('utf8') : gunzipSync(content).toString('utf8'));
+                texts.push(format === 'gzip' ? gunzipSync(content).toString('utf8') : content.toString('utf8'));
 
-                expect(name.endsWith('.gz')).toBe(compress !== false);
+                expect(name.endsWith('.gz')).toBe(format === 'gzip');
                 expect(texts.at(-1)).toMatch(/^(?:\d{3} x{100}\n)+$/);
             }
 
@@ -1059,7 +1059,7 @@ describe('createNodeLogger', () => {
 
             expect(error).toBeInstanceOf(Error);
             expect((error as Error).message).toMatch(/rotating-file-stream/);
-            expect((error as Error).cause).toBeDefined();
+            expect((error as Error).cause).toBeInstanceOf(Error);
             expect(existsSync(join(directory, 'nested'))).toBe(false);
         });
     });
@@ -1160,10 +1160,15 @@ describe('createNodeLogger', () => {
         it.for([
             'error',
             'close',
-        ] as const)('should settle pending console writes with a diagnostic on stream %s', async (event, { expect }) => {
+        ] as const)('should report a pending write once even if its callback fails after stream %s', async (event, { expect }) => {
+            useFakeClock();
             const { stdout } = stubProcessStreams();
             const failure = new Error(event === 'error' ? 'stream error' : 'Console stream closed.');
-            mockStreams(() => {});
+            let finishWrite: (error: Error) => void;
+            mockStreams((callback) => {
+                finishWrite = callback!;
+            });
+
             const onError = vi.fn<OnError>();
             const logger = await createTrackedLogger({ onError });
 
@@ -1173,6 +1178,9 @@ describe('createNodeLogger', () => {
 
             await expect(pending).resolves.toBeUndefined();
 
+            vi.advanceTimersByTime(1001);
+            finishWrite!(new Error('late callback'));
+            expect(onError).toHaveBeenCalledTimes(1);
             expect(onError).toHaveBeenCalledWith(expect.objectContaining({
                 error: failure,
                 type: 'console',
@@ -1199,7 +1207,7 @@ describe('createNodeLogger', () => {
 
             expect(streams.stdout.listenerCount('error')).toBe(1);
             expect(streams.stdout.listenerCount('close')).toBe(1);
-            expect(() => streams.stdout.emit('error', new Error('late'))).not.toThrow();
+            expect(streams.stdout.emit('error', new Error('late'))).toBe(true);
         });
 
         it('should not attach stream listeners for loggers that never write to the console', async ({ expect }) => {

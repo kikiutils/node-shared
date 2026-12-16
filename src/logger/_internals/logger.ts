@@ -71,7 +71,6 @@ export function createDiagnosticReporter(
             );
 
             if (onError) {
-                // The per-type rate limit already bounds how often onError runs, so async callbacks may overlap.
                 callDiagnosticSink(onError, Object.freeze({ ...event }));
             } else {
                 const summary = suppressedCount ? ` (${suppressedCount} similar diagnostics suppressed)` : '';

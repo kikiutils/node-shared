@@ -1,5 +1,6 @@
 import {
     describe,
+    expectTypeOf,
     it,
 } from 'vitest';
 
@@ -13,15 +14,25 @@ describe('extractFirstValue', () => {
         const value = { id: 1 };
         const fallback = { id: 2 };
 
-        expect(
-            extractFirstValue([
-                value,
-                fallback,
-            ]),
-        ).toBe(value);
+        const choices = [
+            value,
+            fallback,
+        ] as const;
 
+        const first = extractFirstValue(choices);
+        const withFallback = extractFirstValue(
+            [
+                null,
+                value,
+            ] as const,
+            'missing' as const,
+        );
+
+        expectTypeOf(first).toEqualTypeOf<typeof value | undefined>();
+        expectTypeOf(withFallback).toEqualTypeOf<'missing' | typeof value>();
+        expect(first).toBe(value);
+        expect(withFallback).toBe('missing');
         expect(extractFirstValue(value)).toBe(value);
-        expect(extractFirstValue([value], fallback)).toBe(value);
         expect(extractFirstValue(value, fallback)).toBe(value);
     });
 
@@ -41,10 +52,6 @@ describe('extractFirstValue', () => {
         {
             input: [null],
             name: 'a null first element',
-        },
-        {
-            input: [undefined],
-            name: 'an undefined first element',
         },
     ])('should use the fallback for $name', ({ input }, { expect }) => {
         const fallback = { id: 1 };

@@ -765,8 +765,8 @@ describe('createDiagnosticReporter', () => {
 
         const report = create(sink);
 
-        expect(() => report(createEvent('console'))).not.toThrow();
-        expect(() => report(createEvent('file'))).not.toThrow();
+        report(createEvent('console'));
+        report(createEvent('file'));
         expect(sink).toHaveBeenCalledTimes(2);
     });
 });

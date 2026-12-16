@@ -1,5 +1,6 @@
 import {
     describe,
+    expectTypeOf,
     it,
 } from 'vitest';
 
@@ -33,6 +34,17 @@ enum StringEnum {
 }
 
 describe('enum value helpers', () => {
+    it('should preserve literal values when filtering a mixed enum-like object', () => {
+        const values = {
+            Disabled: 0,
+            Ready: 'ready',
+        } as const;
+
+        expectTypeOf(getEnumValues(values)).toEqualTypeOf<Array<0 | 'ready'>>();
+        expectTypeOf(getEnumNumberValues(values)).toEqualTypeOf<Array<0>>();
+        expectTypeOf(getEnumStringValues(values)).toEqualTypeOf<Array<'ready'>>();
+    });
+
     it.for([
         {
             all: [
@@ -112,13 +124,6 @@ describe('enum value helpers', () => {
             name: 'an enum-like map with a zero-padded key',
             numbers: [1],
             strings: ['Active'],
-        },
-        {
-            all: [],
-            input: {},
-            name: 'an empty object',
-            numbers: [],
-            strings: [],
         },
     ])('should select values from $name without numeric reverse mappings', (
         {

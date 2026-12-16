@@ -26,10 +26,12 @@ function setLruItem<V extends NonNullable<unknown>>(cache: LRUCache<string, V>, 
     cache.set(
         key,
         value as undefined | V,
-        {
-            status,
-            ttl,
-        },
+        ttl === undefined
+            ? { status }
+            : {
+                status,
+                ttl,
+            },
     );
 
     return status.set === 'add' || status.set === 'replace' || status.set === 'update';

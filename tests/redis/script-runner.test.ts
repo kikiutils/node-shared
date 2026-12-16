@@ -1,5 +1,6 @@
 import {
     describe,
+    expectTypeOf,
     it,
     vi,
 } from 'vitest';
@@ -53,6 +54,7 @@ describe('createRedisScriptRunner', () => {
 
         const result = await execute(keys, args);
 
+        expectTypeOf(result).toEqualTypeOf<{ count: number }>();
         expect(result).toBe(firstResult);
         await expect(execute(keys, args)).resolves.toBe(secondResult);
         expect(send).toHaveBeenNthCalledWith(
@@ -172,6 +174,7 @@ describe('createRedisScriptRunner', () => {
 
         const execute = createRedisScriptRunner({ send }, source, maxAttempts);
 
+        expectTypeOf(execute).returns.resolves.toBeUnknown();
         await expect(execute([], [])).rejects.toBe(errors[limit - 1]);
         expect(send.mock.calls.map(([command]) => command)).toEqual([
             ...Array

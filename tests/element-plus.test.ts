@@ -7,22 +7,25 @@ import {
 import { createElFormItemRuleWithDefaults } from '../src/element-plus';
 
 describe('createElFormItemRuleWithDefaults', () => {
-    it.for([
-        {
-            name: 'omitted',
-            options: undefined,
-        },
-        {
-            name: 'undefined',
-            options: {
-                required: undefined,
-                trigger: undefined,
-                type: undefined,
-            },
-        },
-    ])('should create a required string rule validated on blur when the options are $name', ({ options }, { expect }) => {
-        expect(createElFormItemRuleWithDefaults('Required', options)).toEqual<FormItemRule>({
+    it('should create a required string rule validated on blur by default', ({ expect }) => {
+        expect(createElFormItemRuleWithDefaults('Required')).toEqual<FormItemRule>({
             message: 'Required',
+            required: true,
+            trigger: 'blur',
+            type: 'string',
+        });
+    });
+
+    it('should clear a supplied message and default undefined options from untyped callers', ({ expect }) => {
+        const options = {
+            message: 'Ignored',
+            required: undefined,
+            trigger: undefined,
+            type: undefined,
+        };
+
+        // @ts-expect-error JavaScript callers can pass explicit undefined for optional fields.
+        expect(createElFormItemRuleWithDefaults(undefined, options)).toStrictEqual<FormItemRule>({
             required: true,
             trigger: 'blur',
             type: 'string',

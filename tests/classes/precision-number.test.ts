@@ -484,34 +484,25 @@ describe('class PrecisionNumber', () => {
                 'lte',
             ] as const;
 
-            const results = (input: string) => {
+            const matchingMethods = (input: string) => {
                 const value = new PrecisionNumber(input);
-                return methods.map((method) => value[method]('50'));
+                return methods.filter((method) => value[method]('50'));
             };
 
-            // Order: eq, gt, gte, lt, lte.
-            expect(results('49')).toEqual([
-                false,
-                false,
-                false,
-                true,
-                true,
+            expect(matchingMethods('49')).toEqual([
+                'lt',
+                'lte',
             ]);
 
-            expect(results('50')).toEqual([
-                true,
-                false,
-                true,
-                false,
-                true,
+            expect(matchingMethods('50')).toEqual([
+                'eq',
+                'gte',
+                'lte',
             ]);
 
-            expect(results('51')).toEqual([
-                false,
-                true,
-                true,
-                false,
-                false,
+            expect(matchingMethods('51')).toEqual([
+                'gt',
+                'gte',
             ]);
 
             const value = new PrecisionNumber('50');

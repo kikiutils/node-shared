@@ -2,6 +2,7 @@ import { Buffer } from 'node:buffer';
 
 import {
     describe,
+    expectTypeOf,
     it,
 } from 'vitest';
 
@@ -71,7 +72,9 @@ it.for([
         name: 'cryptoSha3512',
     },
 ])('$name should produce the known hexadecimal digest', ({ expected, hash }, { expect }) => {
-    expect(hash('test')).toBe(expected);
+    const digest = hash('test');
+    expectTypeOf(digest).toEqualTypeOf<string>();
+    expect(digest).toBe(expected);
 });
 
 describe('crypto hash input and output handling', () => {
@@ -96,8 +99,14 @@ describe('crypto hash input and output handling', () => {
     });
 
     it('should use the requested output encoding', ({ expect }) => {
-        expect(cryptoMd5('test', 'base64')).toBe(Buffer.from(expected, 'hex').toString('base64'));
-        expect(cryptoMd5('test', 'buffer')).toEqual(Buffer.from(expected, 'hex'));
+        const text = cryptoMd5('test', 'base64');
+        const bytes = cryptoMd5('test', 'buffer');
+
+        expectTypeOf(text).toEqualTypeOf<string>();
+        expectTypeOf(bytes).toEqualTypeOf<Buffer<ArrayBuffer>>();
+        expectTypeOf((encoding: 'buffer' | BufferEncoding) => cryptoMd5('test', encoding)).returns.toEqualTypeOf<Buffer<ArrayBuffer> | string>();
+        expect(text).toBe('CY9rzUYh03PK3k6DJie09g==');
+        expect(bytes).toEqual(Buffer.from(expected, 'hex'));
     });
 });
 

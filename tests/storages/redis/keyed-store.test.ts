@@ -1,5 +1,6 @@
 import {
     describe,
+    expectTypeOf,
     it,
     vi,
 } from 'vitest';
@@ -27,6 +28,10 @@ describe('createRedisKeyedStore', () => {
         const value = { name: 'Alice' };
         const key = 'acme:user:1';
 
+        expectTypeOf(store.getItem).parameters.toEqualTypeOf<[string, number]>();
+        expectTypeOf(store.getItem).returns.resolves.toEqualTypeOf<null | typeof value>();
+        expectTypeOf(store.getAndRemoveItem).returns.resolves.toEqualTypeOf<null | typeof value>();
+        expectTypeOf(store.setItemWithTtlIfAbsent).parameters.toEqualTypeOf<[number, typeof value, string, number]>();
         expect(Object.isFrozen(store)).toBe(true);
         expect(store.resolveKey('acme', 1)).toBe(key);
         await expect(store.getItem('acme', 1)).resolves.toBeNull();

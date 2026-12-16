@@ -1,6 +1,7 @@
 import { LRUCache } from 'lru-cache';
 import {
     describe,
+    expectTypeOf,
     it,
 } from 'vitest';
 
@@ -9,22 +10,25 @@ import { createLruKeyedStore } from '../../../src/storages/lru/keyed-store';
 describe('createLruKeyedStore', () => {
     it('should share the caller-owned cache and resolve composite keys for every operation', ({ expect }) => {
         const cache = new LRUCache<string, { name: string }>({ max: 2 });
-        const store = createLruKeyedStore<{ name: string }>(cache)(
+        const store = createLruKeyedStore(cache)(
             (tenant: string, id: number) => `${tenant}:user:${id}`,
         );
 
         const user = { name: 'Alice' };
 
+        expectTypeOf(store.getItem).parameters.toEqualTypeOf<[string, number]>();
+        expectTypeOf(store.getItem).returns.toEqualTypeOf<null | typeof user>();
+        expectTypeOf(store.setItemWithTtl).parameters.toEqualTypeOf<[number, typeof user, string, number]>();
         expect(Object.isFrozen(store)).toBe(true);
         expect(store.resolveKey('acme', 1)).toBe('acme:user:1');
         expect(store.getItem('acme', 1)).toBeNull();
         expect(store.hasItem('acme', 1)).toBe(false);
         expect(store.setItem(user, 'acme', 1)).toBe(true);
-        expect(store.setItem(user, 'acme', 1)).toBe(true);
-        expect(store.setItem({ name: 'Bob' }, 'acme', 1)).toBe(true);
-        expect(store.setItem(user, 'acme', 1)).toBe(true);
         expect(cache.get('acme:user:1')).toBe(user);
         expect(store.getItem('acme', 1)).toBe(user);
+        expect(store.setItem(user, 'acme', 1)).toBe(true);
+        expect(store.setItem({ name: 'Bob' }, 'acme', 1)).toBe(true);
+        expect(store.getItem('acme', 1)).toEqual({ name: 'Bob' });
         expect(store.hasItem('acme', 1)).toBe(true);
         expect(store.removeItem('acme', 1)).toBe(true);
         expect(store.removeItem('acme', 1)).toBe(false);
