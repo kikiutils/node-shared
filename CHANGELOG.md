@@ -1,5 +1,17 @@
 # Changelog
 
+## v25.2.0
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v25.1.2...v25.2.0)
+
+### 🚀 Enhancements
+
+- **logger:** Rotate node file output by default ([1693642](https://github.com/kikiutils/node-shared/commit/1693642))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v25.1.2
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v25.1.1...v25.1.2)
