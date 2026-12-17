@@ -6,9 +6,7 @@
 [![codecov][codecov-src]][codecov-href]
 [![License][license-src]][license-href]
 
-Modular utilities for TypeScript, including hashing, logging, dates, precise math, storage helpers, and Vue/web helpers. Each module is imported by its own subpath and needs only its own peer dependencies. ESM only.
-
-The `buffer`, `crypto-hash`, `env`, `logger/node`, `redis/*`, `storages/redis/bun-adapter`, and `classes/path` subpaths require Node.js or Bun. The `clipboard` and `web` helpers use browser APIs.
+Modular utilities for TypeScript, including hashing, logging, dates, precise math, storage helpers, and Vue/web helpers. Each module is imported by its own subpath and needs only its own peer dependencies and runtime: subpaths importing `node:` built-ins require Node.js or Bun, and those using DOM APIs require a browser. ESM only.
 
 - [✨ Release Notes](./CHANGELOG.md)
 
