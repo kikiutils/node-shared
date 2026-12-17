@@ -1,5 +1,27 @@
 # Changelog
 
+## v25.1.2
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v25.1.1...v25.1.2)
+
+### 📖 Documentation
+
+- **readme:** Trim to install, peers and runtime constraints ([a277450](https://github.com/kikiutils/node-shared/commit/a277450))
+
+### 📦 Build
+
+- **tsdown:** Use a glob entry so every src file becomes a subpath export ([49bedc5](https://github.com/kikiutils/node-shared/commit/49bedc5))
+
+### 🏡 Chore
+
+- **package:** Prefill author ([3cf91e7](https://github.com/kikiutils/node-shared/commit/3cf91e7))
+- Upgrade deps ([660a3a9](https://github.com/kikiutils/node-shared/commit/660a3a9))
+- Upgrade deps ([0169da4](https://github.com/kikiutils/node-shared/commit/0169da4))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v25.1.1
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v25.1.0...v25.1.1)
