@@ -371,14 +371,6 @@ describe('createNodeLogger', () => {
                 RangeError,
             ],
             [
-                'rotate without interval or maxFileSize',
-                (path) => ({
-                    path,
-                    rotate: {},
-                }),
-                TypeError,
-            ],
-            [
                 'a null rotate',
                 (path) => ({
                     path,
@@ -534,7 +526,10 @@ describe('createNodeLogger', () => {
             const streams = mockStreams();
             const onError = vi.fn<OnError>();
             const logger = await createTrackedLogger({
-                file: { path: join(directory, 'app.log') },
+                file: {
+                    path: join(directory, 'app.log'),
+                    rotate: false,
+                },
                 icons: false,
                 onError,
                 timestamp: false,
@@ -572,7 +567,10 @@ describe('createNodeLogger', () => {
             const onError = vi.fn<OnError>();
             const logger = await createTrackedLogger({
                 console: false,
-                file: { path: join(directory, 'app.log') },
+                file: {
+                    path: join(directory, 'app.log'),
+                    rotate: false,
+                },
                 icons: false,
                 onError,
                 timestamp: false,
@@ -603,7 +601,7 @@ describe('createNodeLogger', () => {
                 console: false,
                 file: { path: directory },
                 onError,
-            })).rejects.toMatchObject({ code: 'EISDIR' });
+            })).rejects.toThrow(/not a file/);
 
             expect(onError).not.toHaveBeenCalled();
         });
@@ -923,6 +921,41 @@ describe('createNodeLogger', () => {
             expect(texts.join('')).toContain(`039 ${'x'.repeat(100)}\n`);
         });
 
+        it.for([
+            [
+                'omitted',
+                {},
+            ],
+            [
+                'interval-only',
+                { rotate: { interval: 'daily' } },
+            ],
+        ] as const)('should rotate at 10 MiB into gzip history files when rotate is %s', async ([, fileOptions], { expect }) => {
+            // Midday keeps a daily boundary from adding a rotation.
+            useFakeClock(new Date(2026, 0, 5, 12, 0));
+            const path = join(directory, 'app.log');
+            const logger = await createTrackedLogger({
+                console: false,
+                file: {
+                    ...fileOptions,
+                    path,
+                },
+                icons: false,
+                timestamp: false,
+            });
+
+            // Each record is 1 MiB plus a newline, so the 10th crosses 10 MiB and the 11th starts a new file.
+            for (let index = 0; index < 11; index++) await logger.info(String(index % 10).repeat(1024 * 1024));
+            await logger.close();
+
+            const history = (await readdir(directory)).filter((name) => name !== 'app.log' && !name.endsWith('.txt'));
+
+            expect(history).toHaveLength(1);
+            expect(history[0]).toMatch(/\.gz$/);
+            expect(gunzipSync(await readFile(join(directory, history[0]!))).length).toBe(10 * (1024 * 1024 + 1));
+            await expect(readFile(path, 'utf8')).resolves.toBe(`${'0'.repeat(1024 * 1024)}\n`);
+        });
+
         it('should not be affected by caller mutation of the rotate object after the factory is called', async ({ expect }) => {
             const rotate = {
                 maxFiles: 5,
@@ -1050,12 +1083,7 @@ describe('createNodeLogger', () => {
             );
 
             const { createNodeLogger: createIsolatedLogger } = await import('../../src/logger/node');
-            const error = await createIsolatedLogger({
-                file: {
-                    path: join(directory, 'nested', 'app.log'),
-                    rotate: { maxFileSize: '1K' },
-                },
-            }).catch((error_: unknown) => error_);
+            const error = await createIsolatedLogger({ file: { path: join(directory, 'nested', 'app.log') } }).catch((error_: unknown) => error_);
 
             expect(error).toBeInstanceOf(Error);
             expect((error as Error).message).toMatch(/rotating-file-stream/);

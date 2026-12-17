@@ -27,7 +27,7 @@ pnpm add @kikiutils/shared
 | `file-type` | `file` |
 | `lru-cache` | `storages/lru/keyed-store` |
 | `msgpackr` | `storages/redis/msgpack` |
-| `rotating-file-stream` | File rotation in `logger/node` |
+| `rotating-file-stream` | File output in `logger/node` (rotation is on unless `rotate: false`) |
 | `vue`, `vue-router` | `vue` |
 
 ## License

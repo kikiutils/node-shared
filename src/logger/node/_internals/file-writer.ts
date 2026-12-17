@@ -6,7 +6,6 @@ import { Path } from '../../../classes/path';
 import type { LoggerDiagnostic } from '../../types';
 import type {
     LoggerFileOptions,
-    LoggerRotationOptions,
     NodeLoggerStats,
 } from '../types';
 
@@ -35,7 +34,7 @@ export async function createFileWriter(
         ? createRotatingStream(
             path.basename(),
             {
-                compress: rotate.compress === false ? false : 'gzip',
+                compress: rotate.compress ? 'gzip' : false,
                 // Archive an existing file under its previous period when restarting across a boundary.
                 ...rotate.interval === undefined
                     ? {}
@@ -45,10 +44,10 @@ export async function createFileWriter(
                     },
                 intervalBoundary: true,
                 intervalUTC: false,
-                maxFiles: rotate.maxFiles ?? 30,
+                maxFiles: rotate.maxFiles,
                 ...rotate.maxTotalSize === undefined ? {} : { maxSize: rotate.maxTotalSize },
                 path: path.parent.value,
-                ...rotate.maxFileSize === undefined ? {} : { size: rotate.maxFileSize },
+                size: rotate.maxFileSize,
             },
         )
         : path.createWriteStream({ flags: 'a' });
@@ -207,7 +206,7 @@ async function importRotatingFileStream() {
     try {
         return (await import('rotating-file-stream')).createStream;
     } catch (error) {
-        throw new Error('file.rotate requires the optional rotating-file-stream peer dependency', { cause: error });
+        throw new Error('File output requires the optional rotating-file-stream peer dependency unless file.rotate is false', { cause: error });
     }
 }
 
@@ -242,35 +241,31 @@ function validateFileOptions(options: LoggerFileOptions) {
         throw new RangeError('file.maxPendingBytes must be a positive safe integer');
     }
 
-    let rotate: LoggerRotationOptions | undefined;
-    if (options.rotate !== undefined && options.rotate !== false) {
-        if (!options.rotate || typeof options.rotate !== 'object') {
+    let rotate;
+    if (options.rotate !== false) {
+        const source = options.rotate === undefined ? {} : options.rotate;
+        if (!source || typeof source !== 'object') {
             throw new TypeError('file.rotate must be false or an options object');
         }
 
         // Snapshot rotation fields before importing rotating-file-stream.
         rotate = {
-            compress: options.rotate.compress,
-            interval: options.rotate.interval,
-            maxFiles: options.rotate.maxFiles,
-            maxFileSize: options.rotate.maxFileSize,
-            maxTotalSize: options.rotate.maxTotalSize,
-        } as LoggerRotationOptions;
+            compress: source.compress ?? true,
+            interval: source.interval,
+            maxFiles: source.maxFiles ?? 30,
+            maxFileSize: source.maxFileSize ?? '10M',
+            maxTotalSize: source.maxTotalSize,
+        };
 
         if (rotate.interval !== undefined && rotate.interval !== 'hourly' && rotate.interval !== 'daily') {
             throw new TypeError('file.rotate.interval must be hourly or daily');
         }
 
-        if (rotate.interval === undefined && rotate.maxFileSize === undefined) {
-            throw new TypeError('file.rotate requires interval or maxFileSize');
-        }
-
-        const maxFiles = rotate.maxFiles ?? 30;
-        if (!Number.isSafeInteger(maxFiles) || maxFiles <= 0) {
+        if (!Number.isSafeInteger(rotate.maxFiles) || rotate.maxFiles <= 0) {
             throw new RangeError('file.rotate.maxFiles must be a positive safe integer');
         }
 
-        if (rotate.compress !== undefined && typeof rotate.compress !== 'boolean') {
+        if (typeof rotate.compress !== 'boolean') {
             throw new TypeError('file.rotate.compress must be a boolean');
         }
 

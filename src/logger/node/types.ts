@@ -4,29 +4,6 @@ import type {
     LoggerOptions,
 } from '../types';
 
-/**
- * Size limits use positive integers with a B, K, M, or G suffix in binary units.
- * Time rotation follows local calendar boundaries.
- */
-export type LoggerRotationOptions = {
-    compress?: boolean;
-
-    /** Number of historical files, excluding the active file. */
-    maxFiles?: number;
-
-    /** Maximum combined size of historical files. */
-    maxTotalSize?: string;
-} & (
-  | {
-      interval: 'daily' | 'hourly';
-      maxFileSize?: string;
-  }
-  | {
-      interval?: 'daily' | 'hourly';
-      maxFileSize: string;
-  }
-);
-
 export interface LoggerFileOptions {
     /** Includes bytes already submitted to the stream. Overload drops the newest file record. */
     maxPendingBytes?: number;
@@ -34,7 +11,31 @@ export interface LoggerFileOptions {
     /** Resolved once and opened for append. Use a single writer to avoid losing records during rotation. */
     path: PathLike;
 
+    /**
+     * Rotation is on unless `false`, so file output requires the optional `rotating-file-stream` peer by default.
+     * On Windows, a failed rename (e.g. another process holds the active file without delete sharing) disables file output permanently.
+     */
     rotate?: false | LoggerRotationOptions;
+}
+
+/**
+ * Size limits use positive integers with a B, K, M, or G suffix in binary units.
+ * Time rotation follows local calendar boundaries.
+ */
+export interface LoggerRotationOptions {
+    /** Gzips history files; defaults to true. */
+    compress?: boolean;
+
+    interval?: 'daily' | 'hourly';
+
+    /** Defaults to 30. Number of historical files, excluding the active file. */
+    maxFiles?: number;
+
+    /** Defaults to `'10M'`, also when `interval` is set, so a single period cannot grow without bound. */
+    maxFileSize?: string;
+
+    /** Maximum combined size of historical files. */
+    maxTotalSize?: string;
 }
 
 export interface NodeLogger extends Logger {
