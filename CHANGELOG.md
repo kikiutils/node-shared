@@ -1,5 +1,26 @@
 # Changelog
 
+## v25.1.1
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v25.1.0...v25.1.1)
+
+### 🩹 Fixes
+
+- **path:** Apply makeDirectory modes deepest-first so restrictive modes cannot block descendants ([2c537b2](https://github.com/kikiutils/node-shared/commit/2c537b2))
+- **generate-package-exports:** Verify exports when TMPDIR is a symlink ([b796967](https://github.com/kikiutils/node-shared/commit/b796967))
+- **upgrade-dependencies:** Match the -c flag with " $* " ([99deb48](https://github.com/kikiutils/node-shared/commit/99deb48))
+- **lru:** Let an explicit TTL replace an existing entry's TTL when the cache sets noUpdateTTL ([8119dfa](https://github.com/kikiutils/node-shared/commit/8119dfa))
+
+### 🏡 Chore
+
+- Upgrade deps ([c976ba0](https://github.com/kikiutils/node-shared/commit/c976ba0))
+- Upgrade deps ([755f6ab](https://github.com/kikiutils/node-shared/commit/755f6ab))
+- Upgrade deps ([91f2b7d](https://github.com/kikiutils/node-shared/commit/91f2b7d))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v25.1.0
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v25.0.1...v25.1.0)
