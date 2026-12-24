@@ -102,7 +102,6 @@
     "typecheck": "tsc -b --noEmit"
   },
   "peerDependencies": {
-    "date-fns": "^4.4.0",
     "decimal.js": "^10.6.0",
     "element-plus": "^2.14.7",
     "file-type": "^22.2.0",
@@ -142,6 +141,7 @@
     }
   },
   "dependencies": {
+    "date-fns": "^4.4.0",
     "ts-extras": "^3.0.0",
     "type-fest": "^6.0.3"
   },
