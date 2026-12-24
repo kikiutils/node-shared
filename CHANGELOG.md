@@ -1,5 +1,33 @@
 # Changelog
 
+## v26.0.0
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v25.2.0...v26.0.0)
+
+### 🚀 Enhancements
+
+- **clipboard:** Fall back to execCommand when writeText rejects ([60942b5](https://github.com/kikiutils/node-shared/commit/60942b5))
+
+### 🩹 Fixes
+
+- **deps:** Install date-fns as a regular dependency ([253c015](https://github.com/kikiutils/node-shared/commit/253c015))
+
+### 💅 Refactors
+
+- **storages:** ⚠️  Read and delete with Bun's binary GETDEL ([d999f56](https://github.com/kikiutils/node-shared/commit/d999f56))
+
+### 🏡 Chore
+
+- Upgrade deps ([4fbb808](https://github.com/kikiutils/node-shared/commit/4fbb808))
+
+#### ⚠️ Breaking Changes
+
+- **storages:** ⚠️  Read and delete with Bun's binary GETDEL ([d999f56](https://github.com/kikiutils/node-shared/commit/d999f56))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v25.2.0
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v25.1.2...v25.2.0)
