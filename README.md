@@ -21,7 +21,6 @@ pnpm add @kikiutils/shared
 
 | Package | Enables |
 | --- | --- |
-| `date-fns` | `datetime`, `classes/enhanced-date` |
 | `decimal.js` | `math`, `classes/precision-number` |
 | `element-plus` | `element-plus` |
 | `file-type` | `file` |

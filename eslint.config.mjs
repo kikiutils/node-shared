@@ -17,7 +17,7 @@ export default antfu(
     },
     {
         rules: {
-            // This package implements `EnhancedDate`, and its other modules must not depend on the optional date-fns peer.
+            // This package implements `EnhancedDate`, and using it in the logger would load date-fns just to get a timestamp.
             'kikiutils/prefer-enhanced-date': 'off',
             'node/no-unpublished-import': 'error',
             'ts/explicit-function-return-type': 'off',

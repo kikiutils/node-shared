@@ -112,9 +112,6 @@
     "vue-router": ">= 4.6.4"
   },
   "peerDependenciesMeta": {
-    "date-fns": {
-      "optional": true
-    },
     "decimal.js": {
       "optional": true
     },
@@ -153,7 +150,6 @@
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "changelogen": "^0.6.2",
-    "date-fns": "^4.4.0",
     "decimal.js": "^10.6.0",
     "element-plus": "^2.14.10",
     "eslint": "^10.17.0",
