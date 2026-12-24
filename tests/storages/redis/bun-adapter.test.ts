@@ -1,5 +1,3 @@
-import { Buffer } from 'node:buffer';
-
 import {
     describe,
     it,
@@ -14,7 +12,7 @@ function createClient(overrides: Partial<BunRedisLikeClient> = {}) {
         del: vi.fn(async () => 1),
         exists: vi.fn(async () => true),
         getBuffer: vi.fn(async () => null),
-        send: vi.fn(async () => null),
+        getdel: vi.fn(async () => null),
         set: vi.fn(async () => 'OK'),
         setex: vi.fn(async () => 'OK' as const),
         ttl: vi.fn(async () => 60),
@@ -23,32 +21,16 @@ function createClient(overrides: Partial<BunRedisLikeClient> = {}) {
 }
 
 describe('createBunRedisAdapter', () => {
-    it('should decode the hex GETDEL script result into the original bytes', async ({ expect }) => {
-        const client = createClient({
-            send: vi.fn<BunRedisLikeClient['send']>()
-                .mockResolvedValueOnce('00ffd8')
-                .mockResolvedValueOnce('')
-                .mockResolvedValueOnce(null),
-        });
-
+    it('should request the raw bytes when reading and deleting', async ({ expect }) => {
+        const value = Uint8Array.of(0x00, 0xFF, 0xD8);
+        // Mocks cannot infer the generic reply type.
+        const getdel = vi.fn<() => Promise<never>>().mockResolvedValueOnce(value as never).mockResolvedValueOnce(null as never);
+        const client = createClient({ getdel });
         const adapter = createBunRedisAdapter(client);
 
-        await expect(adapter.getBufferAndDelete('key')).resolves.toEqual(Buffer.from([
-            0x00,
-            0xFF,
-            0xD8,
-        ]));
-
-        await expect(adapter.getBufferAndDelete('empty')).resolves.toEqual(Buffer.alloc(0));
+        await expect(adapter.getBufferAndDelete('key')).resolves.toEqual(Uint8Array.of(0x00, 0xFF, 0xD8));
         await expect(adapter.getBufferAndDelete('missing')).resolves.toBeNull();
-        expect(client.send).toHaveBeenCalledWith(
-            'EVALSHA',
-            [
-                expect.any(String),
-                '1',
-                'key',
-            ],
-        );
+        expect(getdel).toHaveBeenCalledWith('key', { buffer: true });
     });
 
     it('should write with EX and NX and map a rejected NX write to null', async ({ expect }) => {
