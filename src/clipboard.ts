@@ -10,16 +10,19 @@ export async function copyBlobToClipboard(blob: Blob, options?: ClipboardItemOpt
 }
 
 /**
- * Only strings can use the synchronous fallback when the Clipboard API is unavailable.
+ * Only strings can use the synchronous fallback when the Clipboard API is unavailable or rejects.
  * For async text, pass the pending promise directly so the write starts during user activation as Safari requires.
  */
 export async function copyTextToClipboard(text: Promise<string> | string) {
     try {
         if (typeof text === 'string') {
-            if (!navigator.clipboard) return copyTextWithExecCommand(text);
-
-            // eslint-disable-next-line no-restricted-syntax -- The rule directs text writes here.
-            await navigator.clipboard.writeText(text);
+            try {
+                // eslint-disable-next-line no-restricted-syntax -- The rule directs text writes here.
+                await navigator.clipboard.writeText(text);
+            } catch {
+                // Chromium can still copy this way when permission or permissions policy blocks writeText().
+                return copyTextWithExecCommand(text);
+            }
         } else {
             const blob = text.then((value) => new Blob([value], { type: 'text/plain' }));
             blob.catch(() => {
@@ -54,7 +57,7 @@ function copyTextWithExecCommand(text: string) {
         textarea.select();
         if (document.activeElement !== textarea) return false;
 
-        // eslint-disable-next-line ts/no-deprecated -- The async Clipboard API is unavailable in insecure contexts.
+        // eslint-disable-next-line ts/no-deprecated -- The async Clipboard API is unavailable in insecure contexts and can be denied.
         return document.execCommand('copy');
     } finally {
         textarea.remove();

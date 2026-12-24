@@ -106,6 +106,25 @@ describe('copyTextToClipboard', () => {
         expect(writeText).toHaveBeenCalledWith('hello');
     });
 
+    it('should copy with execCommand when writeText rejects', async ({ expect, onTestFinished }) => {
+        setClipboard({ writeText: vi.fn<Clipboard['writeText']>().mockRejectedValue(new Error('denied')) });
+        let selected: string | undefined;
+        const copy = vi.fn(() => {
+            const field = document.activeElement;
+            if (field instanceof HTMLTextAreaElement) selected = field.value.slice(field.selectionStart, field.selectionEnd);
+            return true;
+        });
+
+        Object.assign(document, { execCommand: copy });
+        onTestFinished(() => {
+            Reflect.deleteProperty(document, 'execCommand');
+        });
+
+        await expect(copyTextToClipboard('denied text')).resolves.toBe(true);
+        expect(selected).toBe('denied text');
+        expect(copy).toHaveBeenCalledExactlyOnceWith('copy');
+    });
+
     it('should copy the full selection inside a dialog, restore focus and reject empty text', async ({ expect, onTestFinished }) => {
         setClipboard(undefined);
         const dialog = document.createElement('dialog');
@@ -162,7 +181,7 @@ describe('copyTextToClipboard', () => {
     it.for([
         undefined,
         { writeText: vi.fn<Clipboard['writeText']>().mockRejectedValue(new Error('denied')) },
-    ])('should resolve to false when neither copy API exists or writeText rejects: %j', async (clipboard, { expect }) => {
+    ])('should resolve to false when execCommand is missing and writeText is missing or rejects: %j', async (clipboard, { expect }) => {
         setClipboard(clipboard);
 
         await expect(copyTextToClipboard('hello')).resolves.toBe(false);
