@@ -1,9 +1,11 @@
+import type { ExcludeStrict } from 'type-fest';
+
 import type { SafePromise } from '../types';
 
 /** `success` uses the same threshold as `info`. */
 export type LoggerLevel = 'debug' | 'error' | 'fatal' | 'info' | 'silent' | 'trace' | 'warn';
 
-export type LoggerMethod = 'success' | Exclude<LoggerLevel, 'silent'>;
+export type LoggerMethod = 'success' | ExcludeStrict<LoggerLevel, 'silent'>;
 
 /** Log calls settle after processing even if delivery failed. They do not wait for fsync. */
 export interface Logger {

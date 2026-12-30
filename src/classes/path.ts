@@ -11,12 +11,14 @@ import * as fsp from 'node:fs/promises';
 import * as nodePath from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import type { Except } from 'type-fest';
+
 type DropFirstParameters<T extends (...args: never) => unknown> = Parameters<T> extends [unknown, ...infer R] ? R : never;
 
 /** `file:` URL objects are converted to file system paths, while `file:` strings are plain path text. */
 export type PathLike = fs.PathLike | Path;
 
-export type PathWatchOptions = Omit<fsp.WatchOptions, 'encoding' | 'overflow'> & {
+export type PathWatchOptions = Except<fsp.WatchOptions, 'encoding' | 'overflow'> & {
     encoding?: BufferEncoding;
     overflow?: 'error' | 'ignore';
 };
@@ -224,15 +226,15 @@ export class Path {
     /** String matches for relative patterns are relative to this path. */
     glob(
         pattern: readonly string[] | string,
-        options?: Omit<fs.GlobOptionsWithoutFileTypes, 'cwd'>,
+        options?: Except<fs.GlobOptionsWithoutFileTypes, 'cwd'>,
     ): NodeJS.AsyncIterator<string>;
     glob(
         pattern: readonly string[] | string,
-        options: Omit<fs.GlobOptionsWithFileTypes, 'cwd'>,
+        options: Except<fs.GlobOptionsWithFileTypes, 'cwd'>,
     ): NodeJS.AsyncIterator<fs.Dirent>;
     glob(
         pattern: readonly string[] | string,
-        options?: Omit<fs.GlobOptions, 'cwd'>,
+        options?: Except<fs.GlobOptions, 'cwd'>,
     ): NodeJS.AsyncIterator<fs.Dirent | string>;
     glob(pattern: readonly string[] | string, options?: unknown): unknown {
         return fsp.glob(

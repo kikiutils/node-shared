@@ -11,7 +11,6 @@ import {
 } from '../src/enum';
 
 enum ComputedEnum {
-    // eslint-disable-next-line ts/prefer-literal-enum-member -- Only computed enum members can evaluate to NaN.
     Invalid = Number.NaN,
 }
 
