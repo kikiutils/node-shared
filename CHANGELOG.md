@@ -1,5 +1,23 @@
 # Changelog
 
+## v26.1.0
+
+[compare changes](https://github.com/kikiutils/node-shared/compare/v26.0.0...v26.1.0)
+
+### 🚀 Enhancements
+
+- **path:** Add `createMode` option to `replaceFile()` ([45d3913](https://github.com/kikiutils/node-shared/commit/45d3913))
+
+### 🏡 Chore
+
+- Upgrade deps ([5522562](https://github.com/kikiutils/node-shared/commit/5522562))
+- Upgrade deps ([1e8e22e](https://github.com/kikiutils/node-shared/commit/1e8e22e))
+- Lint code ([6d342fc](https://github.com/kikiutils/node-shared/commit/6d342fc))
+
+### ❤️ Contributors
+
+- Kiki-kanri
+
 ## v26.0.0
 
 [compare changes](https://github.com/kikiutils/node-shared/compare/v25.2.0...v26.0.0)
