@@ -582,6 +582,29 @@ describe('class Path', () => {
                     expect(await tempPath.readdir()).toEqual(['file.txt']);
                 });
 
+                it('should apply createMode only without a target to inherit the mode from', async ({ expect }) => {
+                    const file = tempPath.join('file.txt');
+
+                    await file.replaceFile('new', { createMode: 0o666 });
+                    expect(await modeOf(file)).toBe(0o666);
+
+                    await file.chmod(0o640);
+                    await file.replaceFile('kept', { createMode: 0o666 });
+                    await expect(file.readFile('utf8')).resolves.toBe('kept');
+                    expect(await modeOf(file)).toBe(0o640);
+
+                    await file.remove();
+                    await file.replaceFile(
+                        'explicit',
+                        {
+                            createMode: 0o666,
+                            mode: 0o644,
+                        },
+                    );
+
+                    expect(await modeOf(file)).toBe(0o644);
+                });
+
                 it('should skip the write only when the content, mode, and owner already match', async ({ expect }) => {
                     const file = tempPath.join('file.txt');
                     await expect(file.replaceFile('same', 0o644)).resolves.toBe(true);

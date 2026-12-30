@@ -24,6 +24,8 @@ export type PathWatchOptions = Except<fsp.WatchOptions, 'encoding' | 'overflow'>
 };
 
 export interface ReplaceFileOptions {
+    /** Applied when there is no target to inherit the mode from. Ignored with `mode`. */
+    createMode?: fs.Mode;
     gid?: number;
     mode?: fs.Mode;
     uid?: number;
@@ -502,6 +504,7 @@ export class Path {
      */
     async replaceFile(data: Parameters<fsp.FileHandle['writeFile']>[0], modeOrOptions?: fs.Mode | ReplaceFileOptions) {
         let {
+            createMode,
             gid,
             mode,
             uid,
@@ -510,7 +513,7 @@ export class Path {
         const entry = await this.lstat({ throwIfNoEntry: false });
         if (mode === undefined) {
             const stat = entry?.isSymbolicLink() ? await this.stat({ throwIfNoEntry: false }) : entry;
-            mode = stat?.mode;
+            mode = stat?.mode ?? createMode;
             // Only root can give the file to another user.
             if (stat && process.geteuid?.() === 0) {
                 uid ??= stat.uid;
